@@ -3836,20 +3836,247 @@
       { id: "opuntia-nectarine-sorbet-01", name: "Opuntia Nectarine Sorbet", pot: "Potted", status: "hardy", threshold: 15, action: "Very cold-hardy IF kept dry — shield from freezing rain." }
     ];
 
+    let freezeWindMph = 5;
+    let userChangedFreezeWind = false;
+
     function setFreezeTemp(val) {
       const n = parseInt(val, 10);
       if (isNaN(n)) return;
+      userChangedFreezeSlider = true;
       freezeTemp = n;
       renderFreezeView();
     }
 
+    function setFreezeWind(mph) {
+      const n = parseInt(mph, 10);
+      if (isNaN(n)) return;
+      userChangedFreezeWind = true;
+      freezeWindMph = n;
+      renderFreezeView();
+      if (currentView === "home") renderHomeView();
+    }
+
+    function getWindAdjustment() {
+      if (freezeWindMph >= 15) {
+        return { bonus: 4, level: "windy", label: `Windy (${freezeWindMph} mph · +4°F advective buffer)` };
+      }
+      if (freezeWindMph >= 10) {
+        return { bonus: 2, level: "breezy", label: `Breezy (${freezeWindMph} mph · +2°F wind buffer)` };
+      }
+      return { bonus: 0, level: "calm", label: `Calm (${freezeWindMph} mph · radiational)` };
+    }
+
+    function parseAcquiredMonthsAgo(acquiredStr) {
+      if (!acquiredStr) return null;
+      const months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+      const s = String(acquiredStr).toLowerCase();
+      const yearMatch = s.match(/20\d{2}/);
+      if (!yearMatch) return null;
+      const year = parseInt(yearMatch[0], 10);
+      let monthIdx = months.findIndex(m => s.includes(m));
+      if (monthIdx < 0) monthIdx = 5;
+      const now = new Date();
+      return Math.max(0, (now.getFullYear() - year) * 12 + (now.getMonth() - monthIdx));
+    }
+
+    function getRecentStressBuffer(tree) {
+      if (!tree || !Array.isArray(tree.logs)) return { bonus: 0, reason: "" };
+      const now = Date.now();
+      const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
+      for (const l of tree.logs) {
+        if (!l.date) continue;
+        const dt = new Date(l.date + "T12:00:00").getTime();
+        if (isNaN(dt) || (now - dt) > ninetyDaysMs) continue;
+        const txt = `${l.note || ""} ${l.summary || ""} ${(l.selections || []).join(" ")}`.toLowerCase();
+        if (/emergency transplant|transplanted/.test(txt)) {
+          return { bonus: 3, reason: "recent transplant" };
+        }
+        if (/freeze damage|cold damage/.test(txt)) {
+          return { bonus: 3, reason: "recent cold damage" };
+        }
+        const m = new Date().getMonth();
+        if ((m === 11 || m <= 1) && /new growth|vigorous growth/.test(txt)) {
+          return { bonus: 2, reason: "tender winter flush" };
+        }
+      }
+      return { bonus: 0, reason: "" };
+    }
+
+    function getDynamicFreezeRules() {
+      const wind = getWindAdjustment();
+      const activeTrees = new Map(orchardData.filter(t => !t.archived).map(t => [t.id, t]));
+      const seenTreeIds = new Set();
+      const result = [];
+
+      // 1. Adapt existing FREEZE_RULES dynamically to current tree state, age, pot->ground changes, stress, and wind
+      FREEZE_RULES.forEach(base => {
+        const tree = activeTrees.get(base.id);
+        if (!tree) return; // Archived or deleted — hide automatically
+        seenTreeIds.add(base.id);
+
+        const r = { ...base };
+        const inst = (tree.orchardInstances && tree.orchardInstances[0]) || {};
+        const isContainer = tree.category === "Container";
+        const monthsOld = parseAcquiredMonthsAgo(inst.acquired);
+        const stress = getRecentStressBuffer(tree);
+        const speciesKey = typeof resolveSpeciesKey === "function" ? resolveSpeciesKey(tree) : "";
+        const notes = [];
+
+        // React if a potted plant was planted into a Mound or Raised Bed!
+        if (r.status === "roll" && !isContainer) {
+          r.status = "protect";
+          r.pot = `${tree.category} (planted in-ground)`;
+          if (speciesKey === "citrus_hardy_hybrid") {
+            const stage = monthsOld !== null && monthsOld >= 24 ? "Established" : (monthsOld !== null && monthsOld >= 12 ? "2nd winter" : "1st winter in-ground");
+            r.coverThreshold = stage === "Established" ? 12 : (stage === "2nd winter" ? 16 : 20);
+            r.lightsThreshold = stage === "Established" ? 8 : (stage === "2nd winter" ? 11 : 15);
+            r.coverAction = `Frost cloth to ground (${stage} hardy citrus hybrid).`;
+            r.lightsAction = `Frost cloth + C9 lights (${stage} hard freeze).`;
+            notes.push(stage);
+          } else if (speciesKey === "satsuma" || speciesKey === "kumquat") {
+            const stage = monthsOld !== null && monthsOld >= 24 ? "Established" : (monthsOld !== null && monthsOld >= 12 ? "2nd winter" : "1st winter in-ground");
+            r.coverThreshold = stage === "Established" ? 21 : (stage === "2nd winter" ? 24 : 26);
+            r.lightsThreshold = stage === "Established" ? 17 : (stage === "2nd winter" ? 20 : 22);
+            r.coverAction = `Frost cloth to ground (${stage} in-ground citrus).`;
+            r.lightsAction = `Frost cloth + C9 lights (${stage} hard freeze).`;
+            notes.push(stage);
+          } else {
+            r.coverThreshold = 26;
+            r.lightsThreshold = 22;
+            r.coverAction = "Frost cloth to ground.";
+            r.lightsAction = "Frost cloth + C9 lights inside.";
+          }
+        } else if (r.status === "protect" && isContainer && !/20-gal/i.test(r.pot)) {
+          // React if an in-ground plant was moved into a container
+          r.status = "roll";
+          r.threshold = 26;
+          r.pot = "Container";
+          r.action = "Move container into garage/porch to protect roots.";
+        }
+
+        // Auto-age established in-ground citrus over future winters
+        if (r.status === "protect" && !isContainer && monthsOld !== null) {
+          if (speciesKey === "satsuma") {
+            if (monthsOld >= 24) {
+              r.coverThreshold = 21;
+              r.lightsThreshold = 17;
+              notes.push("Established 3+ winters");
+            } else if (monthsOld >= 12) {
+              r.coverThreshold = 24;
+              r.lightsThreshold = 20;
+              notes.push("2nd winter in-ground");
+            } else {
+              r.coverThreshold = 26;
+              r.lightsThreshold = 22;
+              notes.push("1st winter in-ground");
+            }
+          } else if (speciesKey === "mandarin_hardy") {
+            if (monthsOld >= 24) {
+              r.coverThreshold = 18;
+              r.lightsThreshold = 13;
+              notes.push("Established 3+ winters");
+            } else if (monthsOld >= 12) {
+              r.coverThreshold = 21;
+              r.lightsThreshold = 16;
+              notes.push("2nd winter in-ground");
+            } else {
+              r.coverThreshold = 24;
+              r.lightsThreshold = 20;
+              notes.push("1st winter in-ground");
+            }
+          }
+        }
+
+        // Apply journal stress buffer + wind factor to outdoor plants (never garage plants)
+        const totalBonus = (r.status === "garage" || r.status === "hardy") ? 0 : (stress.bonus + wind.bonus);
+        if (stress.bonus > 0 && r.status !== "garage" && r.status !== "hardy") {
+          notes.push(`+${stress.bonus}°F ${stress.reason}`);
+        }
+        if (wind.bonus > 0 && r.status !== "garage" && r.status !== "hardy") {
+          notes.push(`+${wind.bonus}°F wind`);
+        }
+
+        if (totalBonus > 0) {
+          if (r.status === "roll" && typeof r.threshold === "number") {
+            r.threshold += totalBonus;
+          } else if (r.status === "protect") {
+            r.coverThreshold += totalBonus;
+            r.lightsThreshold += totalBonus;
+            if (wind.bonus >= 4) {
+              r.coverAction = `${r.coverAction} Anchor cloth tightly against wind!`;
+              r.lightsAction = `${r.lightsAction} Anchor cloth tightly against advective wind!`;
+            }
+          }
+        }
+        if (notes.length) {
+          r.dynamicNote = notes.join(" · ");
+        }
+        result.push(r);
+      });
+
+      // 2. Automatically include any newly added plants from orchardData
+      activeTrees.forEach(tree => {
+        if (seenTreeIds.has(tree.id)) return;
+        const inst = (tree.orchardInstances && tree.orchardInstances[0]) || {};
+        const isContainer = tree.category === "Container";
+        const speciesKey = typeof resolveSpeciesKey === "function" ? resolveSpeciesKey(tree) : "generic_fruit";
+        const stress = getRecentStressBuffer(tree);
+        const bonus = stress.bonus + wind.bonus;
+        const notes = [];
+        if (stress.bonus > 0) notes.push(`+${stress.bonus}°F ${stress.reason}`);
+        if (wind.bonus > 0) notes.push(`+${wind.bonus}°F wind`);
+
+        if (isContainer) {
+          let baseThresh = 28;
+          if (speciesKey === "guava_tropical" || speciesKey === "dragonfruit" || speciesKey === "passionfruit") baseThresh = 34;
+          else if (speciesKey === "satsuma" || speciesKey === "kumquat" || speciesKey === "citrus_hardy_hybrid") baseThresh = 26;
+          result.push({
+            id: tree.id,
+            name: tree.commonName,
+            pot: inst.placement || "Container",
+            status: "roll",
+            threshold: baseThresh + bonus,
+            action: "Move container into garage/porch to protect roots and canopy.",
+            dynamicNote: notes.join(" · ")
+          });
+        } else if (["satsuma", "kumquat", "mandarin_hardy", "citrus_hardy_hybrid", "lemon_calamondin"].includes(speciesKey)) {
+          const baseCover = speciesKey === "citrus_hardy_hybrid" ? 20 : (speciesKey === "lemon_calamondin" ? 30 : 26);
+          const baseLights = baseCover - 4;
+          result.push({
+            id: tree.id,
+            name: tree.commonName,
+            pot: inst.placement || tree.category,
+            status: "protect",
+            coverThreshold: baseCover + bonus,
+            lightsThreshold: baseLights + bonus,
+            coverAction: "Frost cloth draped to the ground to trap radiant soil heat.",
+            lightsAction: "Frost cloth to ground + incandescent/C9 string lights inside.",
+            dynamicNote: notes.join(" · ")
+          });
+        } else {
+          result.push({
+            id: tree.id,
+            name: tree.commonName,
+            pot: inst.placement || tree.category,
+            status: "hardy",
+            threshold: 15,
+            action: "Generally cold-hardy in Conway when dormant; monitor young plants in hard freezes."
+          });
+        }
+      });
+
+      return result;
+    }
+
     function renderFreezeView() {
       const container = document.getElementById("view-freeze");
-      const rollNow = FREEZE_RULES.filter(r => r.status === "roll" && freezeTemp <= r.threshold);
-      const alreadyIn = FREEZE_RULES.filter(r => r.status === "garage");
-      const addLights = FREEZE_RULES.filter(r => r.status === "protect" && freezeTemp <= r.lightsThreshold);
-      const coverOnly = FREEZE_RULES.filter(r => r.status === "protect" && freezeTemp > r.lightsThreshold && freezeTemp <= r.coverThreshold);
-      const safeOut = FREEZE_RULES.filter(r =>
+      const rules = getDynamicFreezeRules();
+      const wind = getWindAdjustment();
+      const rollNow = rules.filter(r => r.status === "roll" && freezeTemp <= r.threshold);
+      const alreadyIn = rules.filter(r => r.status === "garage");
+      const addLights = rules.filter(r => r.status === "protect" && freezeTemp <= r.lightsThreshold);
+      const coverOnly = rules.filter(r => r.status === "protect" && freezeTemp > r.lightsThreshold && freezeTemp <= r.coverThreshold);
+      const safeOut = rules.filter(r =>
         (r.status === "hardy") ||
         (r.status === "roll" && freezeTemp > r.threshold) ||
         (r.status === "protect" && freezeTemp > r.coverThreshold)
@@ -3872,9 +4099,10 @@
                   thresholdTag = `(cover ≤${r.coverThreshold}°F • lights ≤${r.lightsThreshold}°F)`;
                   note = "Safe uncovered tonight unless actively blooming.";
                 }
+                const dynBadge = r.dynamicNote ? ` <span style="display:inline-block;background:#eef5ef;color:var(--primary);font-size:0.7rem;font-weight:700;padding:1px 6px;border-radius:999px;margin-left:4px;">${escapeHtml(r.dynamicNote)}</span>` : "";
                 return `
                 <li class="task-item" onclick="selectTree('${r.id}', true)">
-                  <strong>${escapeHtml(r.name)}</strong> <span style="color:var(--muted);font-size:0.78rem;">${thresholdTag}</span>
+                  <strong>${escapeHtml(r.name)}</strong> <span style="color:var(--muted);font-size:0.78rem;">${thresholdTag}</span>${dynBadge}
                   <div class="task-sub">${escapeHtml(r.pot)} — ${escapeHtml(note)}</div>
                 </li>`;
               }).join("")}</ul>`
@@ -3886,8 +4114,8 @@
       container.innerHTML = `
         <div class="card">
           <h2 style="margin:0 0 4px;">❄️ Freeze-Alert Threshold Filter</h2>
-          <p style="margin:0;color:var(--muted);font-size:0.9rem;">
-            Enter tonight's forecast low for Conway, SC (Zone 8b) to separate <strong>Roll In</strong> containers, <strong>Cover + Add Lights</strong> (heat source under frost cloth), and <strong>Cover Only</strong> (radiant frost cloth).
+          <p style="margin:0;color:var(--muted);font-size:0.88rem;">
+            Automatically adjusts for <strong>plant age</strong>, <strong>pot vs. in-ground</strong>, <strong>recent journal stress</strong>, and <strong>wind speed</strong> (advective freezes need earlier protection).
           </p>
           <div class="freeze-controls">
             <label for="tempInput" style="font-weight:700;font-size:0.9rem;">Forecast Low (°F):</label>
@@ -3897,6 +4125,13 @@
             <button class="preset-btn" onclick="setFreezeTemp(25)">25°F</button>
             <button class="preset-btn" onclick="setFreezeTemp(22)">22°F</button>
             <button class="preset-btn" onclick="setFreezeTemp(18)">18°F</button>
+          </div>
+          <div class="freeze-controls" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
+            <span style="font-weight:700;font-size:0.86rem;">💨 Wind:</span>
+            <button class="preset-btn" style="${wind.level === "calm" ? "background:var(--primary);color:#fff;border-color:var(--primary);" : ""}" onclick="setFreezeWind(5)">Calm (&lt;10 mph)</button>
+            <button class="preset-btn" style="${wind.level === "breezy" ? "background:#d97706;color:#fff;border-color:#d97706;" : ""}" onclick="setFreezeWind(12)">Breezy 10–14 (+2°F)</button>
+            <button class="preset-btn" style="${wind.level === "windy" ? "background:#b91c1c;color:#fff;border-color:#b91c1c;" : ""}" onclick="setFreezeWind(18)">Windy 15+ (+4°F)</button>
+            <span style="font-size:0.78rem;color:var(--muted);">${escapeHtml(wind.label)}</span>
           </div>
           <p style="margin:10px 0 0;font-size:0.8rem;color:var(--muted);">
             💡 <strong>Lights tip:</strong> Only use <em>incandescent</em> C7/C9 holiday bulbs (not LEDs, which produce almost no heat) draped beneath a breathable frost cloth anchored to the ground so soil warmth gets trapped inside.
@@ -4380,9 +4615,10 @@
       const seasonLabel = getSeasonLabel(monthIdx);
 
       // Freeze status counts from current freezeTemp
-      const rollCount = FREEZE_RULES.filter(r => r.status === "roll" && freezeTemp <= r.threshold).length;
-      const lightsCount = FREEZE_RULES.filter(r => r.status === "protect" && freezeTemp <= r.lightsThreshold).length;
-      const coverCount = FREEZE_RULES.filter(r => r.status === "protect" && freezeTemp > r.lightsThreshold && freezeTemp <= r.coverThreshold).length;
+      const dynFreeze = getDynamicFreezeRules();
+      const rollCount = dynFreeze.filter(r => r.status === "roll" && freezeTemp <= r.threshold).length;
+      const lightsCount = dynFreeze.filter(r => r.status === "protect" && freezeTemp <= r.lightsThreshold).length;
+      const coverCount = dynFreeze.filter(r => r.status === "protect" && freezeTemp > r.lightsThreshold && freezeTemp <= r.coverThreshold).length;
       const freezeLevelCls = (rollCount > 0 || lightsCount > 0) ? "level-danger" : (coverCount > 0 ? "level-warn" : "level-safe");
 
       // Upcoming orchard tasks for current month (live with Phase 4 taskState)
@@ -5259,6 +5495,8 @@
       const lowestPeriod = nightPeriods.reduce((best, p) => (!best || p.temperature < best.temperature ? p : best), null);
 
       const windMatch = String(curPeriod.windSpeed || "").match(/\d+/);
+      const lowWindNums = String(lowestPeriod?.windSpeed || "").match(/\d+/g);
+      const forecastLowWindMph = lowWindNums ? Math.max(...lowWindNums.map(Number)) : (windMatch ? Number(windMatch[0]) : 0);
       const todayDay = forecastDays[0] || {};
 
       return {
@@ -5274,6 +5512,7 @@
         forecastLowF: lowestPeriod ? Math.round(lowestPeriod.temperature) : null,
         forecastLowDate: lowestPeriod ? (lowestPeriod.startTime || "").slice(0, 10) : null,
         forecastLowName: lowestPeriod ? lowestPeriod.name : null,
+        forecastLowWindMph,
         recentLowF: null,
         recentHighF: null,
         recentRainIn: null,
@@ -5283,10 +5522,13 @@
 
     function applyWeatherToFreezeDefault() {
       const summary = parseWeatherSummary(weatherState.data);
-      if (!summary || userChangedFreezeSlider) return;
-      if (typeof summary.forecastLowF === "number") {
+      if (!summary) return;
+      if (!userChangedFreezeSlider && typeof summary.forecastLowF === "number") {
         // Clamp to the Freeze Alert slider range (15°F–42°F)
         freezeTemp = Math.max(15, Math.min(42, summary.forecastLowF));
+      }
+      if (!userChangedFreezeWind && typeof summary.forecastLowWindMph === "number") {
+        freezeWindMph = summary.forecastLowWindMph;
       }
     }
 
