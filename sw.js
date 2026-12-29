@@ -1,4 +1,4 @@
-const CACHE_NAME = "conway-orchard-shell-v2";
+const CACHE_NAME = "conway-orchard-shell-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -32,6 +32,7 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET") return;
 
   const isSameOrigin = new URL(request.url).origin === self.location.origin;
+  if (!isSameOrigin) return;
 
   // Network-first for page navigations so app updates apply automatically when online,
   // falling back to cached index.html when offline in the orchard.
