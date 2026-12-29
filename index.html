@@ -4448,16 +4448,57 @@
               </div>
             </div>
 
-            <div class="weather-box" aria-label="Weather placeholder">
-              <div class="weather-left">
-                <span class="weather-icon" aria-hidden="true">⛅</span>
-                <div>
-                  <div class="weather-temp">--°F</div>
-                  <div class="weather-meta">Conway, SC • Live forecast coming soon</div>
+            ${(() => {
+              const w = parseWeatherSummary(weatherState.data);
+              if (w) {
+                const cond = decodeWmoCode(w.weatherCode);
+                const updatedLabel = weatherState.fetchedAt
+                  ? new Date(weatherState.fetchedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+                  : "";
+                const statusTag = weatherState.status === "loading"
+                  ? "Updating..."
+                  : (weatherState.status === "cached" ? `Cached · ${updatedLabel}` : `Live · ${updatedLabel}`);
+                const stripHtml = w.forecastDays.slice(0, 5).map(d => {
+                  const dc = decodeWmoCode(d.code);
+                  const isCold = d.min <= 32;
+                  return `
+                    <div style="flex:1;min-width:0;text-align:center;background:rgba(255,255,255,0.12);border-radius:9px;padding:5px 3px;">
+                      <div style="font-size:0.68rem;opacity:0.88;font-weight:600;">${escapeHtml(formatShortDay(d.date))}</div>
+                      <div style="font-size:1rem;line-height:1.25;">${dc.icon}</div>
+                      <div style="font-size:0.72rem;font-weight:700;">${d.max}°<span style="opacity:0.75;font-weight:500;${isCold ? "color:#fde047;opacity:1;" : ""}">/${d.min}°</span></div>
+                    </div>
+                  `;
+                }).join("");
+                return `
+                  <div class="weather-box" style="flex-direction:column;align-items:stretch;gap:8px;" aria-label="Conway SC live weather">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                      <div class="weather-left">
+                        <span class="weather-icon" aria-hidden="true">${cond.icon}</span>
+                        <div>
+                          <div class="weather-temp">${w.currentTempF}°F <span style="font-size:0.82rem;font-weight:500;opacity:0.9;">${escapeHtml(cond.label)}</span></div>
+                          <div class="weather-meta">Conway, SC • H ${w.todayHighF}° / L ${w.todayLowF}° • Humidity ${w.humidity}% • Wind ${w.windMph} mph</div>
+                        </div>
+                      </div>
+                      <button type="button" class="weather-pill" style="cursor:pointer;border:1px solid rgba(255,255,255,0.28);color:#fff;" onclick="fetchConwayWeather(true)" title="Refresh Conway weather">↻ ${escapeHtml(statusTag)}</button>
+                    </div>
+                    <div style="display:flex;gap:5px;">${stripHtml}</div>
+                  </div>
+                `;
+              }
+              const loadingText = weatherState.status === "loading" ? "Loading Conway, SC forecast..." : "Offline — tap refresh when connected";
+              return `
+                <div class="weather-box" aria-label="Conway SC weather">
+                  <div class="weather-left">
+                    <span class="weather-icon" aria-hidden="true">⛅</span>
+                    <div>
+                      <div class="weather-temp">--°F</div>
+                      <div class="weather-meta">Conway, SC • ${escapeHtml(loadingText)}</div>
+                    </div>
+                  </div>
+                  <button type="button" class="weather-pill" style="cursor:pointer;border:1px solid rgba(255,255,255,0.28);color:#fff;" onclick="fetchConwayWeather(true)">↻ Refresh</button>
                 </div>
-              </div>
-              <span class="weather-pill">Weather: Planned</span>
-            </div>
+              `;
+            })()}
 
             <button type="button" class="home-obs-btn" onclick="openObsSheet()">
               <span>＋</span>
@@ -4466,9 +4507,15 @@
           </div>
 
           <!-- Freeze Alert Status -->
+          ${(() => {
+            const w = parseWeatherSummary(weatherState.data);
+            const forecastNote = (w && typeof w.forecastLowF === "number")
+              ? `7-day low: ${w.forecastLowF}°F (${formatShortDay(w.forecastLowDate)})`
+              : `${freezeTemp}°F check`;
+            return `
           <div class="freeze-status-card ${freezeLevelCls}" onclick="switchView('freeze')" role="button" tabindex="0">
             <div class="freeze-status-top">
-              <span class="freeze-status-title">❄️ Freeze Alert Status (${freezeTemp}°F check)</span>
+              <span class="freeze-status-title">❄️ Freeze Alert Status (${escapeHtml(forecastNote)})</span>
               <span style="color:var(--primary);font-size:0.82rem;font-weight:700;">Check ›</span>
             </div>
             <div class="freeze-stat-pills">
@@ -4477,7 +4524,8 @@
               ${coverCount > 0 ? `<span class="fstat-pill fstat-cover">🧣 ${coverCount} Cover Only</span>` : ""}
               ${(rollCount === 0 && lightsCount === 0 && coverCount === 0) ? `<span class="fstat-pill fstat-safe">✅ All Outdoor Trees Safe at ${freezeTemp}°F</span>` : ""}
             </div>
-          </div>
+          </div>`;
+          })()}
 
           <!-- Quick Access -->
           <div class="quick-grid" aria-label="Quick access">
@@ -5117,16 +5165,187 @@
       { season: "Early Winter", avgLow: 37, avgHigh: 58, freezeRisk: "High", rain: "Moderate (~3–3.5 in)", note: "Dormancy deepens, though mild coastal spells can confuse low-chill plants." }
     ];
 
-    // Weather adapter hook: returns null fields until live weather integration is connected.
-    function getSeasonalWeatherContext() {
+    // --- LIVE WEATHER (Open-Meteo Free API — Conway, SC, no API key required) ---
+    const WEATHER_STORAGE_KEY = "conway_orchard_weather_v1";
+    const WEATHER_TTL_MS = 30 * 60 * 1000; // 30 minutes
+    const CONWAY_COORDS = { lat: 33.8360, lon: -79.0478 };
+    let weatherState = {
+      status: "idle", // idle | loading | ready | cached | error
+      data: null,
+      fetchedAt: null,
+      errorMsg: ""
+    };
+    let userChangedFreezeSlider = false;
+
+    function decodeWmoCode(code) {
+      const c = Number(code);
+      if (c === 0) return { icon: "☀️", label: "Clear sky" };
+      if (c === 1) return { icon: "🌤️", label: "Mostly clear" };
+      if (c === 2) return { icon: "⛅", label: "Partly cloudy" };
+      if (c === 3) return { icon: "☁️", label: "Overcast" };
+      if (c === 45 || c === 48) return { icon: "🌫️", label: "Foggy" };
+      if (c >= 51 && c <= 57) return { icon: "🌦️", label: "Drizzle" };
+      if (c >= 61 && c <= 65) return { icon: "🌧️", label: "Rain" };
+      if (c >= 66 && c <= 67) return { icon: "🧊", label: "Freezing rain" };
+      if (c >= 71 && c <= 77) return { icon: "❄️", label: "Snow" };
+      if (c >= 80 && c <= 82) return { icon: "🌦️", label: "Rain showers" };
+      if (c >= 85 && c <= 86) return { icon: "🌨️", label: "Snow showers" };
+      if (c >= 95) return { icon: "⛈️", label: "Thunderstorm" };
+      return { icon: "🌤️", label: "Fair" };
+    }
+
+    function loadCachedWeather() {
+      try {
+        const raw = localStorage.getItem(WEATHER_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.data && parsed.fetchedAt) {
+          weatherState.data = parsed.data;
+          weatherState.fetchedAt = parsed.fetchedAt;
+          weatherState.status = "cached";
+          applyWeatherToFreezeDefault();
+        }
+      } catch (e) {
+        console.warn("Could not read cached weather:", e);
+      }
+    }
+
+    function parseWeatherSummary(raw) {
+      if (!raw || !raw.current || !raw.daily || !Array.isArray(raw.daily.time)) return null;
+      const cur = raw.current;
+      const d = raw.daily;
+      const todayIso = new Date().toISOString().slice(0, 10);
+      let todayIdx = d.time.findIndex(t => t >= todayIso);
+      if (todayIdx < 0) todayIdx = Math.max(0, d.time.length - 7);
+
+      const pastSlice = [];
+      for (let i = Math.max(0, todayIdx - 3); i < todayIdx; i++) {
+        pastSlice.push({
+          date: d.time[i],
+          max: d.temperature_2m_max?.[i],
+          min: d.temperature_2m_min?.[i],
+          rain: d.precipitation_sum?.[i] || 0
+        });
+      }
+
+      const forecastDays = [];
+      for (let i = todayIdx; i < Math.min(d.time.length, todayIdx + 7); i++) {
+        forecastDays.push({
+          date: d.time[i],
+          max: Math.round(d.temperature_2m_max?.[i] ?? 0),
+          min: Math.round(d.temperature_2m_min?.[i] ?? 0),
+          rain: Number((d.precipitation_sum?.[i] || 0).toFixed(2)),
+          code: d.weather_code?.[i] ?? 0
+        });
+      }
+
+      const forecastLowDay = forecastDays.reduce((best, day) => (!best || day.min < best.min ? day : best), null);
+      const recentLow = pastSlice.length ? Math.round(Math.min(...pastSlice.map(x => x.min))) : null;
+      const recentHigh = pastSlice.length ? Math.round(Math.max(...pastSlice.map(x => x.max))) : null;
+      const recentRainIn = Number(pastSlice.reduce((sum, x) => sum + (x.rain || 0), 0).toFixed(2));
+      const forecastRainIn = Number(forecastDays.reduce((sum, x) => sum + (x.rain || 0), 0).toFixed(2));
+
       return {
-        available: false,
-        location: "Conway, SC",
-        zoneNote: "USDA Zone 8b (long-term climate average, not live microclimate)",
-        recentTemps: null,
-        forecastLow: null,
-        recentFreeze: null,
-        rainfallRecent: null,
+        currentTempF: Math.round(cur.temperature_2m),
+        feelsLikeF: Math.round(cur.apparent_temperature ?? cur.temperature_2m),
+        humidity: Math.round(cur.relative_humidity_2m ?? 0),
+        windMph: Math.round(cur.wind_speed_10m ?? 0),
+        weatherCode: cur.weather_code ?? 0,
+        todayHighF: forecastDays[0]?.max ?? null,
+        todayLowF: forecastDays[0]?.min ?? null,
+        forecastDays,
+        forecastLowF: forecastLowDay ? forecastLowDay.min : null,
+        forecastLowDate: forecastLowDay ? forecastLowDay.date : null,
+        recentLowF: recentLow,
+        recentHighF: recentHigh,
+        recentRainIn,
+        forecastRainIn
+      };
+    }
+
+    function applyWeatherToFreezeDefault() {
+      const summary = parseWeatherSummary(weatherState.data);
+      if (!summary || userChangedFreezeSlider) return;
+      if (typeof summary.forecastLowF === "number") {
+        // Clamp to the Freeze Alert slider range (15°F–42°F)
+        freezeTemp = Math.max(15, Math.min(42, summary.forecastLowF));
+      }
+    }
+
+    async function fetchConwayWeather(force = false) {
+      const nowMs = Date.now();
+      if (!force && weatherState.data && weatherState.fetchedAt && (nowMs - weatherState.fetchedAt) < WEATHER_TTL_MS) {
+        return;
+      }
+      weatherState.status = "loading";
+      weatherState.errorMsg = "";
+      if (currentView === "home") renderHomeView();
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${CONWAY_COORDS.lat}&longitude=${CONWAY_COORDS.lon}` +
+        `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum` +
+        `&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York&past_days=3&forecast_days=7`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        weatherState.data = json;
+        weatherState.fetchedAt = Date.now();
+        weatherState.status = "ready";
+        try {
+          localStorage.setItem(WEATHER_STORAGE_KEY, JSON.stringify({ data: json, fetchedAt: weatherState.fetchedAt }));
+        } catch (e) { /* ignore quota */ }
+        applyWeatherToFreezeDefault();
+      } catch (err) {
+        console.warn("Weather fetch failed:", err);
+        weatherState.status = weatherState.data ? "cached" : "error";
+        weatherState.errorMsg = "Offline or unreachable";
+      }
+
+      if (currentView === "home") renderHomeView();
+      if (currentView === "cards") renderCard();
+      if (currentView === "freeze") renderFreezeView();
+    }
+
+    function formatShortDay(isoDate) {
+      if (!isoDate) return "";
+      const [y, m, d] = isoDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d);
+      const todayIso = new Date().toISOString().slice(0, 10);
+      if (isoDate === todayIso) return "Today";
+      return dt.toLocaleDateString("en-US", { weekday: "short" });
+    }
+
+    // Weather adapter hook: feeds real Open-Meteo Conway, SC data into Seasonal Intelligence when available.
+    function getSeasonalWeatherContext() {
+      const summary = parseWeatherSummary(weatherState.data);
+      if (!summary) {
+        return {
+          available: false,
+          location: "Conway, SC",
+          zoneNote: "USDA Zone 8b (long-term climate average, not live microclimate)",
+          recentTemps: null,
+          forecastLow: null,
+          forecastLowDate: null,
+          recentFreeze: null,
+          rainfallRecent: null,
+          forecastRainIn: null,
+          currentTempF: null,
+          chillHoursRecorded: null
+        };
+      }
+      return {
+        available: true,
+        location: "Conway, SC (Open-Meteo live forecast)",
+        zoneNote: "USDA Zone 8b + live Conway, SC weather (yard microclimates may vary by a few degrees)",
+        currentTempF: summary.currentTempF,
+        recentTemps: summary.recentLowF !== null ? `Past 3 days: ${summary.recentLowF}°F–${summary.recentHighF}°F` : null,
+        forecastLow: summary.forecastLowF,
+        forecastLowDate: summary.forecastLowDate,
+        recentFreeze: summary.recentLowF !== null ? summary.recentLowF <= 32 : null,
+        rainfallRecent: summary.recentRainIn,
+        forecastRainIn: summary.forecastRainIn,
         chillHoursRecorded: null
       };
     }
@@ -6223,6 +6442,18 @@
         attention.unshift("Monitor the recently logged health/rot concern closely and verify drainage and airflow before watering.");
       }
 
+      // Live Conway, SC weather adjustments (when Open-Meteo data is available)
+      if (weather.available) {
+        if (weather.forecastLow !== null && weather.forecastLow <= 32) {
+          attention.unshift(`Live Conway forecast drops to ~${weather.forecastLow}°F (${formatShortDay(weather.forecastLowDate)})—check Freeze Alert protection for this plant (yard microclimates can run a few degrees colder).`);
+        } else if (weather.forecastLow !== null && weather.forecastLow <= 38 && (speciesKey === "guava_tropical" || speciesKey === "dragonfruit" || speciesKey === "passionfruit")) {
+          attention.unshift(`Live Conway forecast dips to ~${weather.forecastLow}°F (${formatShortDay(weather.forecastLowDate)})—keep this tropical plant sheltered or in the garage.`);
+        }
+        if (weather.rainfallRecent !== null && weather.rainfallRecent >= 1.5) {
+          attention.unshift(`Conway received ~${weather.rainfallRecent}" of rain in the past 3 days—check mound/container moisture before watering.`);
+        }
+      }
+
       // Build explicit NEEDS VERIFICATION items (never claim unverified health or exact local temps)
       const needsVerification = [];
       if (!journal.latestRelevant) {
@@ -6804,11 +7035,13 @@
     // Boot on Home Dashboard
     loadData();
     loadTaskState();
+    loadCachedWeather();
     selectedId = (orchardData.find(t => !t.archived) || orchardData[0])?.id || null;
     renderList();
     renderCard();
     renderMapPins();
     switchView("home");
+    fetchConwayWeather();
   </script>
 </body>
 </html>
