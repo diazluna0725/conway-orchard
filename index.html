@@ -4133,24 +4133,29 @@
 
       const nightPickerHtml = nights.length ? `
         <div class="freeze-controls" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">
-          <span style="font-weight:700;font-size:0.86rem;">📅 Select Night (NWS):</span>
+          <span style="font-weight:700;font-size:0.86rem;">📅 Select Night (N. Conway):</span>
           ${nights.map((n, idx) => {
             const isSel = idx === selectedFreezeNightIdx;
             const isFreeze = n.lowF <= 32;
             const bg = isSel
               ? (isFreeze ? "background:#b91c1c;color:#fff;border-color:#b91c1c;" : "background:var(--primary);color:#fff;border-color:var(--primary);")
               : (isFreeze ? "background:#fef2f2;color:#991b1b;border-color:#fecaca;" : "");
-            return `<button class="preset-btn" style="${bg}" onclick="selectFreezeNight(${idx})">${escapeHtml(n.name)} · ${n.lowF}°F</button>`;
+            const radTag = n.radiationalActive ? " 🌙" : "";
+            return `<button class="preset-btn" style="${bg}" onclick="selectFreezeNight(${idx})">${escapeHtml(n.name)} · ${n.lowF}°F${radTag}</button>`;
           }).join("")}
         </div>
       ` : "";
 
+      const radBadgeHtml = (activeNight && activeNight.radiationalActive)
+        ? `<span style="display:inline-block;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;">🌙 -2°F radiational cooling active</span>`
+        : "";
+
       container.innerHTML = `
         <div class="card">
-          <h2 style="margin:0 0 4px;">❄️ Freeze-Alert — ${escapeHtml(nightLabel)}</h2>
+          <h2 style="margin:0 0 4px;">❄️ Freeze-Alert — ${escapeHtml(nightLabel)}${radBadgeHtml}</h2>
           <p style="margin:0;color:var(--muted);font-size:0.88rem;">
             ${activeNight
-              ? `Showing NWS forecast for <strong>${escapeHtml(activeNight.name)}</strong>: low <strong>${activeNight.lowF}°F</strong>, wind <strong>${escapeHtml(activeNight.windText)}</strong>. Automatically adjusts for plant age, pot vs. in-ground, journal stress, and wind.`
+              ? `N. Conway (33.895, -79.130) for <strong>${escapeHtml(activeNight.name)}</strong>: ${activeNight.radiationalActive ? `Raw low <strong>${activeNight.rawLowF}°F</strong> → Adjusted <strong>${activeNight.lowF}°F</strong> (-2°F calm/clear)` : `Forecast low <strong>${activeNight.rawLowF}°F</strong>`} · Wind <strong>${activeNight.windMph} mph</strong>${activeNight.cloudPct !== null ? ` · Clouds <strong>${activeNight.cloudPct}%</strong>` : ""}${activeNight.dewF !== null ? ` · Dew pt <strong>${activeNight.dewF}°F</strong>` : ""}.`
               : `Custom check at <strong>${freezeTemp}°F</strong> (${escapeHtml(wind.label)}). Automatically adjusts for plant age, pot vs. in-ground, journal stress, and wind.`
             }
           </p>
@@ -4744,21 +4749,24 @@
                   `;
                 }).join("");
                 const hlParts = [];
+                if (w.khyw) {
+                  hlParts.push(`KHYW ${w.khyw.tempF}°F${w.khyw.dewF !== null ? ` (DP ${w.khyw.dewF}°)` : ""}`);
+                }
                 if (w.todayHighF !== null) hlParts.push(`H ${w.todayHighF}°`);
                 if (w.todayLowF !== null) hlParts.push(`L ${w.todayLowF}°`);
-                if (w.humidity !== null) hlParts.push(`Humidity ${w.humidity}%`);
+                if (w.humidity !== null) hlParts.push(`RH ${w.humidity}%`);
                 if (w.windMph) hlParts.push(`Wind ${w.windMph} mph`);
                 return `
-                  <div class="weather-box" style="flex-direction:column;align-items:stretch;gap:8px;" aria-label="Conway SC live NWS weather">
+                  <div class="weather-box" style="flex-direction:column;align-items:stretch;gap:8px;" aria-label="Northern Conway SC live NWS weather">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                       <div class="weather-left">
                         <span class="weather-icon" aria-hidden="true">${w.conditionIcon}</span>
                         <div>
                           <div class="weather-temp">${w.currentTempF}°F <span style="font-size:0.82rem;font-weight:500;opacity:0.9;">${escapeHtml(w.conditionLabel)}</span></div>
-                          <div class="weather-meta">Conway, SC • ${escapeHtml(hlParts.join(" • "))}</div>
+                          <div class="weather-meta">N. Conway • ${escapeHtml(hlParts.join(" • "))}</div>
                         </div>
                       </div>
-                      <button type="button" class="weather-pill" style="cursor:pointer;border:1px solid rgba(255,255,255,0.28);color:#fff;" onclick="fetchConwayWeather(true)" title="Refresh Conway NWS weather">↻ ${escapeHtml(statusTag)}</button>
+                      <button type="button" class="weather-pill" style="cursor:pointer;border:1px solid rgba(255,255,255,0.28);color:#fff;" onclick="fetchConwayWeather(true)" title="Refresh Northern Conway weather">↻ ${escapeHtml(statusTag)}</button>
                     </div>
                     <div style="display:flex;gap:5px;">${stripHtml}</div>
                   </div>
@@ -5447,11 +5455,15 @@
       { season: "Early Winter", avgLow: 37, avgHigh: 58, freezeRisk: "High", rain: "Moderate (~3–3.5 in)", note: "Dormancy deepens, though mild coastal spells can confuse low-chill plants." }
     ];
 
-    // --- LIVE WEATHER (Official National Weather Service / NOAA — Conway, SC, free & no API key) ---
-    const WEATHER_STORAGE_KEY = "conway_orchard_nws_weather_v2";
+    // --- LIVE WEATHER (Northern Conway 33.895, -79.130: NWS ILM/48,55 + KHYW + Open-Meteo hourly cloud/dewpoint) ---
+    const WEATHER_STORAGE_KEY = "conway_orchard_nconway_weather_v3";
     const WEATHER_TTL_MS = 30 * 60 * 1000; // 30 minutes
-    const NWS_FORECAST_URL = "https://api.weather.gov/gridpoints/ILM/51,53/forecast";
-    const NWS_HOURLY_URL = "https://api.weather.gov/gridpoints/ILM/51,53/forecast/hourly";
+    const NCONWAY_LAT = 33.895;
+    const NCONWAY_LON = -79.130;
+    const NWS_FORECAST_URL = "https://api.weather.gov/gridpoints/ILM/48,55/forecast";
+    const NWS_HOURLY_URL = "https://api.weather.gov/gridpoints/ILM/48,55/forecast/hourly";
+    const KHYW_OBS_URL = "https://api.weather.gov/stations/KHYW/observations?limit=5";
+    const OPEN_METEO_HOURLY_URL = `https://api.open-meteo.com/v1/forecast?latitude=${NCONWAY_LAT}&longitude=${NCONWAY_LON}&hourly=temperature_2m,dewpoint_2m,windspeed_10m,cloudcover&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FNew_York&forecast_days=7`;
     let weatherState = {
       status: "idle", // idle | loading | ready | cached | error
       data: null,
@@ -5488,10 +5500,61 @@
       }
     }
 
+    function parseKhywLatest(khywFeatures) {
+      if (!Array.isArray(khywFeatures)) return null;
+      for (const f of khywFeatures) {
+        const p = f?.properties;
+        if (!p || p.temperature?.value == null) continue;
+        const tempF = Math.round((p.temperature.value * 9) / 5 + 32);
+        const dewF = p.dewpoint?.value != null ? Math.round((p.dewpoint.value * 9) / 5 + 32) : null;
+        const windMph = p.windSpeed?.value != null ? Math.round(p.windSpeed.value * 0.621371) : null;
+        return {
+          station: "KHYW",
+          tempF,
+          dewF,
+          windMph,
+          description: p.textDescription || "",
+          timestamp: p.timestamp || ""
+        };
+      }
+      return null;
+    }
+
+    function getOvernightOpenMeteoStats(omHourly, nightStartIso) {
+      if (!omHourly || !Array.isArray(omHourly.time) || !nightStartIso) return null;
+      // Night period starts at e.g. 18:00 local; overnight radiational window is 00:00–07:00 the next morning
+      const startDate = nightStartIso.slice(0, 10);
+      const [y, m, d] = startDate.split("-").map(Number);
+      const nextMorning = new Date(y, m - 1, d + 1);
+      const morningIso = `${nextMorning.getFullYear()}-${String(nextMorning.getMonth() + 1).padStart(2, "0")}-${String(nextMorning.getDate()).padStart(2, "0")}`;
+
+      const clouds = [];
+      const winds = [];
+      const dews = [];
+      for (let i = 0; i < omHourly.time.length; i++) {
+        const t = omHourly.time[i];
+        if (!t.startsWith(morningIso)) continue;
+        const hr = parseInt(t.slice(11, 13), 10);
+        if (hr >= 0 && hr <= 7) {
+          if (omHourly.cloudcover?.[i] != null) clouds.push(omHourly.cloudcover[i]);
+          if (omHourly.windspeed_10m?.[i] != null) winds.push(omHourly.windspeed_10m[i]);
+          if (omHourly.dewpoint_2m?.[i] != null) dews.push(omHourly.dewpoint_2m[i]);
+        }
+      }
+      if (!clouds.length && !winds.length) return null;
+      const avg = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
+      return {
+        cloudPct: avg(clouds),
+        windMph: avg(winds),
+        dewF: avg(dews)
+      };
+    }
+
     function parseWeatherSummary(raw) {
       if (!raw || !Array.isArray(raw.periods) || raw.periods.length === 0) return null;
       const periods = raw.periods;
       const curPeriod = (Array.isArray(raw.hourly) && raw.hourly[0]) || periods[0];
+      const khyw = parseKhywLatest(raw.khyw);
 
       // Group NWS 12-hour day/night periods into daily High/Low cards (in local Eastern date)
       const byDate = new Map();
@@ -5531,44 +5594,58 @@
         rainChance: d.rainChance
       }));
 
-      // Build per-night NWS forecast list (Tonight, Wed Night, Thu Night, etc.) with each night's exact low & wind
+      // Build per-night NWS forecast list with Open-Meteo overnight cloud cover & -2°F radiational cooling offset
       const nightPeriods = periods.filter(p => !p.isDaytime && typeof p.temperature === "number");
       const nightForecasts = nightPeriods.slice(0, 5).map(p => {
         const wNums = String(p.windSpeed || "").match(/\d+/g);
-        const windMph = wNums ? Math.max(...wNums.map(Number)) : 0;
+        const nwsWindMph = wNums ? Math.max(...wNums.map(Number)) : 0;
+        const om = getOvernightOpenMeteoStats(raw.omHourly, p.startTime);
+        const effectiveWindMph = om && om.windMph !== null ? om.windMph : nwsWindMph;
+        const cloudPct = om && om.cloudPct !== null ? om.cloudPct : (/^clear$/i.test((p.shortForecast || "").trim()) ? 10 : null);
+        const rawLowF = Math.round(p.temperature);
+        const radiationalActive = effectiveWindMph < 5 && cloudPct !== null && cloudPct < 20;
+        const radiationalOffset = radiationalActive ? -2 : 0;
+        const adjustedLowF = rawLowF + radiationalOffset;
         return {
           name: p.name || "Night",
           date: (p.startTime || "").slice(0, 10),
-          lowF: Math.round(p.temperature),
-          windMph,
-          windText: p.windSpeed || `${windMph} mph`,
+          rawLowF,
+          lowF: adjustedLowF,
+          radiationalActive,
+          radiationalOffset,
+          cloudPct,
+          dewF: om ? om.dewF : null,
+          windMph: effectiveWindMph,
+          windText: p.windSpeed || `${effectiveWindMph} mph`,
           shortForecast: p.shortForecast || ""
         };
       });
-      const lowestPeriod = nightPeriods.reduce((best, p) => (!best || p.temperature < best.temperature ? p : best), null);
+
+      const lowestNight = nightForecasts.reduce((best, n) => (!best || n.lowF < best.lowF ? n : best), null);
       const tonightNight = nightForecasts[0] || null;
 
       const windMatch = String(curPeriod.windSpeed || "").match(/\d+/);
-      const lowWindNums = String(lowestPeriod?.windSpeed || "").match(/\d+/g);
-      const forecastLowWindMph = lowWindNums ? Math.max(...lowWindNums.map(Number)) : (windMatch ? Number(windMatch[0]) : 0);
       const todayDay = forecastDays[0] || {};
 
       return {
-        source: "NWS (NOAA)",
-        currentTempF: Math.round(curPeriod.temperature),
-        conditionLabel: curPeriod.shortForecast || "Fair",
-        conditionIcon: nwsConditionIcon(curPeriod.shortForecast, curPeriod.isDaytime !== false),
+        source: "NWS ILM/48,55",
+        khyw,
+        currentTempF: khyw ? khyw.tempF : Math.round(curPeriod.temperature),
+        currentDewF: khyw?.dewF ?? null,
+        conditionLabel: (khyw && khyw.description) || curPeriod.shortForecast || "Fair",
+        conditionIcon: nwsConditionIcon((khyw && khyw.description) || curPeriod.shortForecast, curPeriod.isDaytime !== false),
         humidity: curPeriod.relativeHumidity?.value != null ? Math.round(curPeriod.relativeHumidity.value) : null,
-        windMph: windMatch ? Number(windMatch[0]) : 0,
+        windMph: khyw?.windMph != null ? khyw.windMph : (windMatch ? Number(windMatch[0]) : 0),
         todayHighF: todayDay.max,
         todayLowF: todayDay.min,
         forecastDays,
         nightForecasts,
         tonightNight,
-        forecastLowF: lowestPeriod ? Math.round(lowestPeriod.temperature) : null,
-        forecastLowDate: lowestPeriod ? (lowestPeriod.startTime || "").slice(0, 10) : null,
-        forecastLowName: lowestPeriod ? lowestPeriod.name : null,
-        forecastLowWindMph,
+        forecastLowF: lowestNight ? lowestNight.lowF : null,
+        forecastRawLowF: lowestNight ? lowestNight.rawLowF : null,
+        forecastLowDate: lowestNight ? lowestNight.date : null,
+        forecastLowName: lowestNight ? lowestNight.name : null,
+        forecastLowWindMph: lowestNight ? lowestNight.windMph : 0,
         recentLowF: null,
         recentHighF: null,
         recentRainIn: null,
@@ -5600,16 +5677,22 @@
       if (currentView === "home") renderHomeView();
 
       try {
-        const [fRes, hRes] = await Promise.all([
+        const [fRes, hRes, kRes, omRes] = await Promise.all([
           fetch(NWS_FORECAST_URL, { headers: { Accept: "application/geo+json" } }),
-          fetch(NWS_HOURLY_URL, { headers: { Accept: "application/geo+json" } })
+          fetch(NWS_HOURLY_URL, { headers: { Accept: "application/geo+json" } }).catch(() => null),
+          fetch(KHYW_OBS_URL, { headers: { Accept: "application/geo+json" } }).catch(() => null),
+          fetch(OPEN_METEO_HOURLY_URL).catch(() => null)
         ]);
         if (!fRes.ok) throw new Error(`NWS HTTP ${fRes.status}`);
         const fJson = await fRes.json();
-        const hJson = hRes.ok ? await hRes.json() : null;
+        const hJson = (hRes && hRes.ok) ? await hRes.json() : null;
+        const kJson = (kRes && kRes.ok) ? await kRes.json() : null;
+        const omJson = (omRes && omRes.ok) ? await omRes.json() : null;
         const payload = {
           periods: fJson?.properties?.periods || [],
-          hourly: hJson?.properties?.periods?.slice(0, 12) || []
+          hourly: hJson?.properties?.periods?.slice(0, 12) || [],
+          khyw: kJson?.features || [],
+          omHourly: omJson?.hourly || null
         };
         if (!payload.periods.length) throw new Error("No NWS forecast periods");
 
@@ -5621,7 +5704,7 @@
         } catch (e) { /* ignore quota */ }
         applyWeatherToFreezeDefault();
       } catch (err) {
-        console.warn("NWS weather fetch failed:", err);
+        console.warn("Northern Conway weather fetch failed:", err);
         weatherState.status = weatherState.data ? "cached" : "error";
         weatherState.errorMsg = "Offline or unreachable";
       }
