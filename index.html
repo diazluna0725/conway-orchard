@@ -2091,15 +2091,19 @@
   <div class="app-shell">
     <aside>
       <div class="sidebar-controls">
-        <div class="search-wrap">
-          <input type="text" id="searchInput" class="search-input" placeholder="Search tree, fertilizer, pest..." oninput="handleSearchInput()" />
-          <button type="button" id="searchClearBtn" class="search-clear" onclick="clearSearch()" aria-label="Clear search">×</button>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+          <div class="search-wrap" style="flex:1;margin-bottom:0;">
+            <input type="text" id="searchInput" class="search-input" placeholder="Search tree, fertilizer, pest..." oninput="handleSearchInput()" />
+            <button type="button" id="searchClearBtn" class="search-clear" onclick="clearSearch()" aria-label="Clear search">×</button>
+          </div>
+          <button type="button" class="btn" style="padding:0 12px;min-height:42px;font-size:0.84rem;white-space:nowrap;border-radius:11px;" onclick="openPlantSheet(null)">＋ Add</button>
         </div>
         <div class="filter-row">
           <button class="pill active" data-cat="All" onclick="setCategory('All', this)">All</button>
           <button class="pill" data-cat="Mound" onclick="setCategory('Mound', this)">Mounds</button>
           <button class="pill" data-cat="Raised Bed" onclick="setCategory('Raised Bed', this)">Raised Beds</button>
           <button class="pill" data-cat="Container" onclick="setCategory('Container', this)">Containers</button>
+          <button class="pill" data-cat="Archived" id="archivedFilterPill" style="display:none;" onclick="setCategory('Archived', this)">Archived (0)</button>
         </div>
       </div>
       <div class="tree-list" id="treeList"></div>
@@ -2283,6 +2287,108 @@
           <button type="submit" class="btn sheet-action-btn" id="obsSubmitBtn">Save Observation</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit / Archive Plant Bottom Sheet -->
+  <div class="sheet-backdrop" id="plantSheetBackdrop" onclick="if (event.target === this) closePlantSheet()">
+    <div class="sheet-panel journal-sheet" role="dialog" aria-modal="true" aria-labelledby="plantSheetTitle">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title-row">
+        <h3 id="plantSheetTitle">＋ Add Plant</h3>
+        <button type="button" class="sheet-close" onclick="closePlantSheet()" aria-label="Close">×</button>
+      </div>
+      <form id="plantForm" onsubmit="savePlantForm(event)" style="display:flex;flex-direction:column;gap:12px;">
+        <input type="hidden" id="plantEditId" value="" />
+
+        <div id="plantTypeWrap">
+          <label class="journal-label" for="plantTypeSelect">Plant Type <span style="font-weight:400;color:var(--muted);">(auto-fills Conway care &amp; Seasonal Intelligence)</span></label>
+          <select id="plantTypeSelect" class="journal-select">
+            <option value="satsuma">Satsuma / Mandarin (Citrus)</option>
+            <option value="citrus">Kumquat / Limequat / Other Citrus</option>
+            <option value="peach">Peach</option>
+            <option value="pear">Pear (Asian or European)</option>
+            <option value="plum">Plum</option>
+            <option value="blueberry">Blueberry</option>
+            <option value="fig">Fig</option>
+            <option value="persimmon">Persimmon</option>
+            <option value="loquat">Loquat</option>
+            <option value="feijoa">Feijoa (Pineapple Guava)</option>
+            <option value="guava">Tropical Guava</option>
+            <option value="dragonfruit">Dragon Fruit</option>
+            <option value="passionfruit">Passionfruit</option>
+            <option value="pomegranate">Pomegranate</option>
+            <option value="other">Other Fruit Tree / Plant</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="journal-label" for="plantCommonName">Plant / Variety Name *</label>
+          <input type="text" id="plantCommonName" class="journal-input" placeholder="e.g., Owari Satsuma, Celeste Fig..." required />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label class="journal-label" for="plantCategory">Growing Setup</label>
+            <select id="plantCategory" class="journal-select">
+              <option value="Mound">Mound (In-Ground)</option>
+              <option value="Raised Bed">Raised Bed</option>
+              <option value="Container">Container / Pot</option>
+            </select>
+          </div>
+          <div>
+            <label class="journal-label" for="plantSun">Sun Exposure</label>
+            <select id="plantSun" class="journal-select">
+              <option value="Full sun (6–8+ hrs)">Full sun (6–8+ hrs)</option>
+              <option value="Part sun (4–6 hrs)">Part sun (4–6 hrs)</option>
+              <option value="Filtered / Afternoon shade">Afternoon shade</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="journal-label" for="plantPlacement">Spot in Yard / Container Size</label>
+          <input type="text" id="plantPlacement" class="journal-input" placeholder="e.g., Back yard mound, 15-gal pot on patio..." />
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label class="journal-label" for="plantAcquired">Date Acquired / Planted</label>
+            <input type="text" id="plantAcquired" class="journal-input" placeholder="e.g., Dec 2026 (3-gal)" />
+          </div>
+          <div>
+            <label class="journal-label" for="plantSource">Nursery / Source</label>
+            <input type="text" id="plantSource" class="journal-input" placeholder="Optional" />
+          </div>
+        </div>
+
+        <div>
+          <label class="journal-label" for="plantMainConcern">Main Concern / Notes <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
+          <textarea id="plantMainConcern" class="journal-textarea" rows="2" placeholder="Any notes on drainage, freeze protection, or health..."></textarea>
+        </div>
+
+        <div class="journal-footer" style="margin-top:4px;">
+          <button type="button" class="sheet-done-btn" onclick="closePlantSheet()">Cancel</button>
+          <button type="submit" class="btn sheet-action-btn" id="plantSubmitBtn">Add Plant</button>
+        </div>
+      </form>
+
+      <!-- Manage / Archive / Delete section (shown only when editing an existing plant) -->
+      <div id="plantDangerSection" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+        <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:8px;">Remove from Active Orchard</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
+          <select id="plantArchiveReason" class="journal-select">
+            <option value="Died — freeze / cold damage">Died — freeze / cold damage</option>
+            <option value="Died — pest or disease">Died — pest or disease</option>
+            <option value="Died — root / drainage issue">Died — root / drainage issue</option>
+            <option value="Removed — replaced or relocated">Removed — replaced or relocated</option>
+            <option value="Removed — other reason">Removed — other reason</option>
+          </select>
+          <input type="text" id="plantArchiveNote" class="journal-input" placeholder="Optional note for your orchard history..." />
+          <button type="button" class="btn btn-outline" style="width:100%;min-height:42px;border-color:#d97706;color:#92400e;background:#fffbeb;" onclick="archiveCurrentPlant()">📦 Archive Plant (Keep History)</button>
+        </div>
+        <button type="button" class="btn btn-outline" style="width:100%;min-height:40px;border-color:#fca5a5;color:#b91c1c;background:#fef2f2;font-size:0.84rem;" onclick="deletePlantPermanently()">🗑️ Delete Permanently</button>
+      </div>
     </div>
   </div>
 
@@ -2553,20 +2659,30 @@
     }
 
     function updateCategoryCounts() {
-      const counts = { All: orchardData.length, Mound: 0, "Raised Bed": 0, Container: 0 };
+      const counts = { All: 0, Mound: 0, "Raised Bed": 0, Container: 0, Archived: 0 };
       orchardData.forEach(t => {
-        if (counts[t.category] !== undefined) counts[t.category]++;
+        if (t.archived) {
+          counts.Archived++;
+        } else {
+          counts.All++;
+          if (counts[t.category] !== undefined) counts[t.category]++;
+        }
       });
       const labels = {
         All: `All (${counts.All})`,
         Mound: `Mounds (${counts.Mound})`,
         "Raised Bed": `Raised Beds (${counts["Raised Bed"]})`,
-        Container: `Containers (${counts.Container})`
+        Container: `Containers (${counts.Container})`,
+        Archived: `Archived (${counts.Archived})`
       };
       document.querySelectorAll(".pill[data-cat]").forEach(btn => {
         const cat = btn.getAttribute("data-cat");
         if (labels[cat]) btn.textContent = labels[cat];
       });
+      const archPill = document.getElementById("archivedFilterPill");
+      if (archPill) {
+        archPill.style.display = (counts.Archived > 0 || activeCategory === "Archived") ? "" : "none";
+      }
     }
 
     function setCategory(cat, btn) {
@@ -2613,15 +2729,47 @@
       const container = document.getElementById("treeList");
       container.innerHTML = "";
 
+      const isArchivedView = activeCategory === "Archived";
       const filtered = orchardData.filter(t => {
-        if (activeCategory !== "All" && t.category !== activeCategory) return false;
+        if (isArchivedView) {
+          if (!t.archived) return false;
+        } else {
+          if (t.archived) return false;
+          if (activeCategory !== "All" && t.category !== activeCategory) return false;
+        }
         if (!q) return true;
         const blob = JSON.stringify(t).toLowerCase();
         return blob.includes(q);
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div style="padding:18px 14px;color:var(--muted);font-size:0.9rem;text-align:center;">No matching trees found.</div>`;
+        container.innerHTML = `<div style="padding:18px 14px;color:var(--muted);font-size:0.9rem;text-align:center;">${isArchivedView ? "No archived plants." : "No matching trees found."}</div>`;
+        return;
+      }
+
+      if (isArchivedView) {
+        const label = document.createElement("div");
+        label.className = "group-label";
+        label.textContent = `Archived Plants (${filtered.length})`;
+        container.appendChild(label);
+
+        filtered.forEach(t => {
+          const el = document.createElement("div");
+          el.className = "tree-item" + (t.id === selectedId ? " active" : "");
+          el.style.opacity = "0.82";
+          el.onclick = () => selectTree(t.id, true);
+          el.innerHTML = `
+            <div class="tree-item-body">
+              <div class="tree-item-title">${escapeHtml(t.commonName)}</div>
+              <div class="tree-item-meta">
+                <span class="badge" style="background:#fef3c7;color:#92400e;">Archived${t.archivedDate ? " • " + escapeHtml(t.archivedDate) : ""}</span>
+                ${t.archivedReason ? `<span style="font-size:0.74rem;color:var(--muted);">${escapeHtml(t.archivedReason)}</span>` : ""}
+              </div>
+            </div>
+            <span class="tree-item-chev" aria-hidden="true">›</span>
+          `;
+          container.appendChild(el);
+        });
         return;
       }
 
@@ -2980,16 +3128,33 @@
         `;
       }
 
+      const archivedBannerHtml = tree.archived ? `
+        <div class="card" style="background:#fffbeb;border-color:#fcd34d;color:#78350f;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+            <div>
+              <strong style="font-size:0.86rem;">📦 Archived Plant${tree.archivedDate ? ` (${escapeHtml(tree.archivedDate)})` : ""}</strong>
+              ${tree.archivedReason ? `<div style="font-size:0.82rem;margin-top:2px;">${escapeHtml(tree.archivedReason)}</div>` : ""}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline" style="padding:5px 10px;min-height:34px;font-size:0.78rem;background:#ffffff;" onclick="restorePlant('${tree.id}')">↩️ Restore</button>
+              <button type="button" class="btn btn-outline" style="padding:5px 10px;min-height:34px;font-size:0.78rem;border-color:#fca5a5;color:#b91c1c;background:#fef2f2;" onclick="deletePlantPermanently('${tree.id}')">🗑️ Delete</button>
+            </div>
+          </div>
+        </div>
+      ` : "";
+
       container.innerHTML = `
+        ${archivedBannerHtml}
         <div class="card hero" style="margin-bottom:10px;">
           <div class="hero-top">
             <div>
               <h2>${escapeHtml(tree.commonName)}</h2>
               <p class="sci-name" style="margin-bottom:6px;">${escapeHtml(tree.scientificName)}</p>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <span class="badge ${catBadgeClass(tree.category)}" style="font-size:0.78rem;padding:4px 10px;">${escapeHtml(tree.category)}</span>
               <span class="badge ${pb.cls}" style="font-size:0.78rem;padding:4px 10px;">${escapeHtml(pb.text)}</span>
+              <button type="button" class="btn btn-outline" style="padding:4px 10px;min-height:30px;font-size:0.76rem;border-radius:999px;" onclick="openPlantSheet('${tree.id}')">✏️ Manage</button>
             </div>
           </div>
           <div class="tree-cta-row">
@@ -3151,7 +3316,8 @@
     function renderMapPins() {
       const g = document.getElementById("mapPins");
       if (!g) return;
-      g.innerHTML = MAP_PINS.map(p => {
+      const activeIds = new Set(orchardData.filter(t => !t.archived).map(t => t.id));
+      g.innerHTML = MAP_PINS.filter(p => activeIds.has(p.id)).map(p => {
         const dx = p.dx || 0;
         const dy = p.dy !== undefined ? p.dy : 20;
         const anchor = p.anchor || "middle";
@@ -4173,6 +4339,7 @@
 
       const flagged = [];
       orchardData.forEach(tree => {
+        if (tree.archived) return;
         const recentObsText = (tree.logs || [])
           .filter(l => l.entryType !== "activity")
           .slice(0, 3)
@@ -6216,6 +6383,405 @@
       }
     })();
 
+    // --- ADD / EDIT / ARCHIVE / DELETE PLANT MANAGER ---
+    const PLANT_TEMPLATES = {
+      satsuma: {
+        scientificName: "Citrus unshiu",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3) or Citrus-tone",
+        springDose: "Late Feb – early Mar (full dose around drip line)",
+        summerReload: "Late Jun – early Jul (1/2 dose; stop nitrogen after mid-July)",
+        pruningWindow: "Late spring (March–April) after freeze risk passes; minimal pruning.",
+        chillHours: "None required",
+        harvestWindow: "Mid-to-late autumn (Oct–Nov)",
+        coldHardiness: "Mature dormant trees tolerate ~18°F–22°F briefly; protect young trees below ~26°F.",
+        pollination: { selfFertility: "Self-fertile", insectPollinationRequired: false, insectBenefitLevel: "None", primaryVector: "None (parthenocarpic)", notes: "Sets seedless fruit without needing a pollinator." }
+      },
+      citrus: {
+        scientificName: "Citrus spp.",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3) or Citrus-tone",
+        springDose: "Late Feb – early Mar (full dose)",
+        summerReload: "Late Jun – early Jul (1/2 dose)",
+        pruningWindow: "Late spring after freeze risk passes; remove only deadwood or rootstock suckers.",
+        chillHours: "None required",
+        harvestWindow: "Autumn to winter (varies by cultivar)",
+        coldHardiness: "Varies by species; protect container citrus below 28°F–32°F.",
+        pollination: { selfFertility: "Self-fertile", insectPollinationRequired: false, insectBenefitLevel: "Low", primaryVector: "Bees (optional)", notes: "Self-fertile fragrant blooms." }
+      },
+      peach: {
+        scientificName: "Prunus persica",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3)",
+        springDose: "Late Feb – early Mar (full dose around drip line)",
+        summerReload: "Late Jun – early Jul (1/2 dose; stop N after mid-July)",
+        pruningWindow: "Late winter (open-center vase) + late June summer size-control cuts.",
+        chillHours: "Varies by cultivar (Conway averages ~550–650 hrs)",
+        harvestWindow: "Late spring to mid-summer",
+        coldHardiness: "Dormant buds are hardy in Zone 8b; open blooms freeze around 28°F.",
+        pollination: { selfFertility: "Self-fertile", insectPollinationRequired: false, insectBenefitLevel: "Moderate", primaryVector: "Bees", notes: "Self-fertile; hand-thin heavy fruit set to 1 fruit per 6–8 inches." }
+      },
+      pear: {
+        scientificName: "Pyrus spp.",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3)",
+        springDose: "Late Feb – early Mar (light-to-moderate dose to avoid fire blight flushes)",
+        summerReload: "Late Jun (light 1/2 dose only if needed)",
+        pruningWindow: "Late winter for dead/crossing wood + late June summer cuts on tall upright shoots.",
+        chillHours: "~300–500 hours (32°F–45°F)",
+        harvestWindow: "Mid-to-late summer",
+        coldHardiness: "USDA Zones 5–9; hardy in Conway.",
+        pollination: { selfFertility: "Partially self-fertile", insectPollinationRequired: true, insectBenefitLevel: "High", primaryVector: "Bees", notes: "Cross-pollination from another overlapping pear improves yield." }
+      },
+      plum: {
+        scientificName: "Prunus salicina",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3)",
+        springDose: "Late Feb – early Mar",
+        summerReload: "Late Jun – early Jul (1/2 dose)",
+        pruningWindow: "Late winter (open vase) + summer size control in late June.",
+        chillHours: "~300–500 hours",
+        harvestWindow: "Late spring to early summer",
+        coldHardiness: "Hardy in Zone 8b; open blooms vulnerable below 28°F.",
+        pollination: { selfFertility: "Varies by cultivar", insectPollinationRequired: true, insectBenefitLevel: "High", primaryVector: "Bees", notes: "Many Japanese plums benefit from a second overlapping plum." }
+      },
+      blueberry: {
+        scientificName: "Vaccinium corymbosum",
+        fertilizerPrimary: "Espoma Holly-tone (acidic organic)",
+        springDose: "Late Feb – mid-Mar (acidic fertilizer only; target pH 4.5–5.2)",
+        summerReload: "Late Jun – early Jul (1/2 dose)",
+        pruningWindow: "Late winter while dormant; remove weak/twiggy canes.",
+        chillHours: "~300–600 hours",
+        harvestWindow: "Late spring to early summer",
+        coldHardiness: "Hardy in Zone 8b; open winter/early-spring blooms freeze around 28°F.",
+        pollination: { selfFertility: "Self-fertile", insectPollinationRequired: true, insectBenefitLevel: "High", primaryVector: "Bumblebees & mason bees", notes: "Buzz pollination and a second variety increase berry size." }
+      },
+      fig: {
+        scientificName: "Ficus carica",
+        fertilizerPrimary: "Osmocote Plus or Dr. Earth (4-6-3)",
+        springDose: "Mid-to-late March",
+        summerReload: "Late Jun (1/2 dose; avoid late N so flavor stays concentrated)",
+        pruningWindow: "Late winter while dormant; pinch tips mid-summer to control height.",
+        chillHours: "~100–200 hours",
+        harvestWindow: "Mid-to-late summer into early fall",
+        coldHardiness: "Hardy to ~15°F–20°F once mature; protect young wood in hard freezes.",
+        pollination: { selfFertility: "Self-fertile (common type)", insectPollinationRequired: false, insectBenefitLevel: "None", primaryVector: "None", notes: "Common figs set fruit without fig wasps." }
+      },
+      persimmon: {
+        scientificName: "Diospyros kaki",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3)",
+        springDose: "Late Feb – early Mar (light-to-moderate; excess N causes fruit drop)",
+        summerReload: "Skip or very light in June",
+        pruningWindow: "Late winter while dormant; light structural thinning.",
+        chillHours: "~100–300 hours",
+        harvestWindow: "Autumn (Oct–Nov)",
+        coldHardiness: "Hardy in Zone 8b (generally down to ~10°F–15°F once mature).",
+        pollination: { selfFertility: "Self-fertile (parthenocarpic)", insectPollinationRequired: false, insectBenefitLevel: "Low", primaryVector: "Bees (optional)", notes: "Sets seedless fruit without a pollinator." }
+      },
+      loquat: {
+        scientificName: "Eriobotrya japonica",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3)",
+        springDose: "After harvest (late spring)",
+        summerReload: "Late summer (light dose)",
+        pruningWindow: "Right after spring harvest; avoid fall pruning (removes flower panicles).",
+        chillHours: "None required",
+        harvestWindow: "Spring (April–May)",
+        coldHardiness: "Tree hardy to ~15°F–20°F, but winter blooms/young fruit freeze around 26°F–28°F.",
+        pollination: { selfFertility: "Self-fertile", insectPollinationRequired: false, insectBenefitLevel: "Moderate", primaryVector: "Bees", notes: "Fragrant fall/winter flowers draw bees." }
+      },
+      feijoa: {
+        scientificName: "Acca sellowiana",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3)",
+        springDose: "Late Feb – early Mar",
+        summerReload: "Late Jun (1/2 dose)",
+        pruningWindow: "Light shaping after harvest or late winter.",
+        chillHours: "~100–200 hours",
+        harvestWindow: "Autumn (Oct–Nov)",
+        coldHardiness: "Hardy to ~15°F once established.",
+        pollination: { selfFertility: "Partially self-fertile", insectPollinationRequired: true, insectBenefitLevel: "High", primaryVector: "Bees & birds", notes: "Cross-pollination with a second feijoa boosts fruit set." }
+      },
+      guava: {
+        scientificName: "Psidium guajava",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3) + kelp/iron",
+        springDose: "April (once warm)",
+        summerReload: "Late June – July",
+        pruningWindow: "Spring after frost danger passes.",
+        chillHours: "None required (tropical)",
+        harvestWindow: "Late summer to autumn",
+        coldHardiness: "Frost-sensitive! Protect or move to garage below 35°F–38°F.",
+        pollination: { selfFertility: "Self-fertile", insectPollinationRequired: false, insectBenefitLevel: "Moderate", primaryVector: "Bees", notes: "Self-fertile tropical flowers." }
+      },
+      dragonfruit: {
+        scientificName: "Selenicereus undatus",
+        fertilizerPrimary: "Low-N / High-K organic + Cal-Mag",
+        springDose: "April (once warm)",
+        summerReload: "Monthly light feed May–Aug",
+        pruningWindow: "Spring–summer; train 1–2 main stems up trellis, tip at top.",
+        chillHours: "None required (tropical cactus)",
+        harvestWindow: "Late summer to autumn",
+        coldHardiness: "Frost-sensitive! Keep dry and move indoors/garage below 40°F.",
+        pollination: { selfFertility: "Varies by cultivar", insectPollinationRequired: true, insectBenefitLevel: "High", primaryVector: "Night moths / hand pollination", notes: "Night-blooming cactus; hand-pollination often improves fruit size." }
+      },
+      passionfruit: {
+        scientificName: "Passiflora edulis",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3) + kelp",
+        springDose: "April",
+        summerReload: "June–July",
+        pruningWindow: "Spring after freeze risk passes.",
+        chillHours: "None required",
+        harvestWindow: "Summer to autumn",
+        coldHardiness: "Protect vines below 32°F (move container indoors/garage).",
+        pollination: { selfFertility: "Self-fertile (most purple types)", insectPollinationRequired: true, insectBenefitLevel: "High", primaryVector: "Carpenter bees & hand pollination", notes: "Large bees or quick hand-pollination dramatically boosts fruit set." }
+      },
+      pomegranate: {
+        scientificName: "Punica granatum",
+        fertilizerPrimary: "Dr. Earth Home Grown (4-6-3)",
+        springDose: "Late Feb – early Mar (light dose)",
+        summerReload: "Skip or very light",
+        pruningWindow: "Late winter; thin interior twigs and manage basal suckers.",
+        chillHours: "~100–200 hours",
+        harvestWindow: "Early-to-mid autumn",
+        coldHardiness: "Hardy in Zone 8b once established.",
+        pollination: { selfFertility: "Self-fertile", insectPollinationRequired: false, insectBenefitLevel: "Moderate", primaryVector: "Bees & hummingbirds", notes: "Self-fertile; steady moisture helps prevent fruit splitting." }
+      },
+      other: {
+        scientificName: "Custom orchard plant",
+        fertilizerPrimary: "Balanced organic (e.g., Dr. Earth 4-6-3)",
+        springDose: "Spring as new growth starts",
+        summerReload: "Early summer (optional)",
+        pruningWindow: "Remove dead or crossing wood during appropriate season.",
+        chillHours: "Not specified",
+        harvestWindow: "Varies by species",
+        coldHardiness: "Monitor during Conway winter freezes until established.",
+        pollination: { selfFertility: "Not specified", insectPollinationRequired: false, insectBenefitLevel: "Moderate", primaryVector: "Bees", notes: "Edit details anytime as you learn how this plant performs in Conway." }
+      }
+    };
+
+    function openPlantSheet(treeId) {
+      const backdrop = document.getElementById("plantSheetBackdrop");
+      const titleEl = document.getElementById("plantSheetTitle");
+      const editIdEl = document.getElementById("plantEditId");
+      const typeWrap = document.getElementById("plantTypeWrap");
+      const submitBtn = document.getElementById("plantSubmitBtn");
+      const dangerSec = document.getElementById("plantDangerSection");
+
+      if (!backdrop) return;
+
+      if (treeId) {
+        const tree = orchardData.find(t => t.id === treeId);
+        if (!tree) return;
+        const inst = (tree.orchardInstances && tree.orchardInstances[0]) || {};
+        titleEl.textContent = "✏️ Manage Plant";
+        editIdEl.value = tree.id;
+        typeWrap.style.display = "none";
+        document.getElementById("plantCommonName").value = tree.commonName || "";
+        document.getElementById("plantCategory").value = tree.category || "Mound";
+        document.getElementById("plantSun").value = inst.sunExposure || "Full sun (6–8+ hrs)";
+        document.getElementById("plantPlacement").value = inst.placement || "";
+        document.getElementById("plantAcquired").value = inst.acquired || "";
+        document.getElementById("plantSource").value = inst.source || "";
+        document.getElementById("plantMainConcern").value = tree.mainConcern || "";
+        document.getElementById("plantArchiveNote").value = "";
+        submitBtn.textContent = "Save Changes";
+        dangerSec.style.display = tree.archived ? "none" : "block";
+      } else {
+        const now = new Date();
+        const defaultAcq = `${MONTH_NAMES[now.getMonth()].slice(0, 3)} ${now.getFullYear()}`;
+        titleEl.textContent = "＋ Add Plant";
+        editIdEl.value = "";
+        typeWrap.style.display = "block";
+        document.getElementById("plantTypeSelect").value = "satsuma";
+        document.getElementById("plantCommonName").value = "";
+        document.getElementById("plantCategory").value = "Mound";
+        document.getElementById("plantSun").value = "Full sun (6–8+ hrs)";
+        document.getElementById("plantPlacement").value = "";
+        document.getElementById("plantAcquired").value = defaultAcq;
+        document.getElementById("plantSource").value = "";
+        document.getElementById("plantMainConcern").value = "";
+        submitBtn.textContent = "Add Plant";
+        dangerSec.style.display = "none";
+      }
+
+      backdrop.classList.add("open");
+      setTimeout(() => document.getElementById("plantCommonName")?.focus(), 80);
+    }
+
+    function closePlantSheet() {
+      const backdrop = document.getElementById("plantSheetBackdrop");
+      if (backdrop) backdrop.classList.remove("open");
+    }
+
+    function savePlantForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById("plantEditId").value.trim();
+      const commonName = document.getElementById("plantCommonName").value.trim();
+      if (!commonName) return;
+
+      const category = document.getElementById("plantCategory").value;
+      const sunExposure = document.getElementById("plantSun").value;
+      const placement = document.getElementById("plantPlacement").value.trim() || (category === "Container" ? "Container / Patio" : category);
+      const acquired = document.getElementById("plantAcquired").value.trim() || "Recorded in app";
+      const source = document.getElementById("plantSource").value.trim() || "Not recorded";
+      const mainConcern = document.getElementById("plantMainConcern").value.trim();
+
+      if (editId) {
+        const tree = orchardData.find(t => t.id === editId);
+        if (!tree) return;
+        tree.commonName = commonName;
+        tree.category = category;
+        tree.mainConcern = mainConcern;
+        if (!Array.isArray(tree.orchardInstances) || tree.orchardInstances.length === 0) {
+          tree.orchardInstances = [{ label: commonName, placement, sunExposure, source, acquired, fruited: false }];
+        } else {
+          tree.orchardInstances[0].placement = placement;
+          tree.orchardInstances[0].sunExposure = sunExposure;
+          tree.orchardInstances[0].acquired = acquired;
+          tree.orchardInstances[0].source = source;
+        }
+        saveData();
+        closePlantSheet();
+        renderList();
+        renderCard();
+        renderMapPins();
+        if (currentView === "home") renderHomeView();
+        showToast("Plant updated ✓");
+      } else {
+        const typeKey = document.getElementById("plantTypeSelect").value || "other";
+        const tpl = PLANT_TEMPLATES[typeKey] || PLANT_TEMPLATES.other;
+        const slug = commonName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        const newId = `custom-${typeKey}-${slug}-${Date.now().toString(36)}`;
+        const todayStr = new Date().toISOString().slice(0, 10);
+
+        const newTree = {
+          id: newId,
+          category,
+          commonName,
+          scientificName: tpl.scientificName,
+          location: "Conway, SC (Zone 8b)",
+          orchardInstances: [{
+            label: commonName,
+            placement,
+            sunExposure,
+            source,
+            acquired,
+            fruited: false
+          }],
+          practicalCare: {
+            fertilizerPrimary: tpl.fertilizerPrimary,
+            springDose: tpl.springDose,
+            summerReload: tpl.summerReload,
+            monthlyLiquidNotes: "Adjust watering and feeding based on Conway heat and rainfall.",
+            pruningWindow: tpl.pruningWindow,
+            conwaySanitationRule: "Keep mulch 2–3 in off trunk and clear fallen fruit/leaves."
+          },
+          scienceAndBiology: {
+            phenology: {
+              chillHoursNeeded: tpl.chillHours,
+              harvestWindow: tpl.harvestWindow
+            },
+            reproductivePhysiology: {
+              pollination: tpl.pollination
+            },
+            ecophysiology: {
+              photosynthesis: "C3 pathway",
+              coldHardiness: tpl.coldHardiness
+            }
+          },
+          mainConcern: mainConcern || "",
+          logs: [{
+            id: `added-${Date.now()}`,
+            date: todayStr,
+            entryType: "activity",
+            tree: commonName,
+            note: `Added ${commonName} to Conway Orchard (${placement}).`
+          }]
+        };
+
+        orchardData.unshift(newTree);
+        saveData();
+        closePlantSheet();
+        selectedId = newTree.id;
+        activeTreeTab = "overview";
+        renderList();
+        renderCard();
+        renderMapPins();
+        if (currentView === "home") renderHomeView();
+        selectTree(newTree.id, true);
+        showToast(`Added ${commonName} ✓`);
+      }
+    }
+
+    function archiveCurrentPlant() {
+      const editId = document.getElementById("plantEditId").value.trim();
+      if (!editId) return;
+      const tree = orchardData.find(t => t.id === editId);
+      if (!tree) return;
+
+      const reason = document.getElementById("plantArchiveReason").value;
+      const extraNote = document.getElementById("plantArchiveNote").value.trim();
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      tree.archived = true;
+      tree.archivedDate = todayStr;
+      tree.archivedReason = extraNote ? `${reason} — ${extraNote}` : reason;
+      if (!Array.isArray(tree.logs)) tree.logs = [];
+      tree.logs.unshift({
+        id: `archived-${Date.now()}`,
+        date: todayStr,
+        entryType: "observation",
+        tree: tree.commonName,
+        note: `Archived plant: ${tree.archivedReason}`
+      });
+
+      saveData();
+      closePlantSheet();
+      const nextActive = orchardData.find(t => !t.archived);
+      selectedId = nextActive ? nextActive.id : null;
+      mobileTreeDetailOpen = false;
+      renderList();
+      renderCard();
+      renderMapPins();
+      if (currentView === "home") renderHomeView();
+      updateMobileLayoutState();
+      showToast(`${tree.commonName} archived ✓`);
+    }
+
+    function restorePlant(treeId) {
+      const tree = orchardData.find(t => t.id === treeId);
+      if (!tree) return;
+      delete tree.archived;
+      delete tree.archivedDate;
+      delete tree.archivedReason;
+      saveData();
+      const allPill = document.querySelector('.pill[data-cat="All"]');
+      if (activeCategory === "Archived" && allPill) {
+        setCategory("All", allPill);
+      } else {
+        renderList();
+      }
+      renderCard();
+      renderMapPins();
+      if (currentView === "home") renderHomeView();
+      showToast(`${tree.commonName} restored ✓`);
+    }
+
+    function deletePlantPermanently(explicitId) {
+      const id = explicitId || document.getElementById("plantEditId").value.trim();
+      if (!id) return;
+      const tree = orchardData.find(t => t.id === id);
+      if (!tree) return;
+      if (!confirm(`Permanently delete "${tree.commonName}" and all of its journal entries? This cannot be undone.`)) {
+        return;
+      }
+      orchardData = orchardData.filter(t => t.id !== id);
+      saveData();
+      closePlantSheet();
+      const nextActive = orchardData.find(t => !t.archived) || orchardData[0] || null;
+      selectedId = nextActive ? nextActive.id : null;
+      mobileTreeDetailOpen = false;
+      renderList();
+      renderCard();
+      renderMapPins();
+      if (currentView === "home") renderHomeView();
+      updateMobileLayoutState();
+      showToast(`Deleted ${tree.commonName}`);
+    }
+
     // Register the service worker so the installed app can open offline.
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       window.addEventListener("load", () => {
@@ -6230,6 +6796,7 @@
       if (e.key === "Escape") {
         closeBackupSheet();
         closeObsSheet();
+        closePlantSheet();
         closePhotoLightbox();
       }
     });
@@ -6237,7 +6804,7 @@
     // Boot on Home Dashboard
     loadData();
     loadTaskState();
-    selectedId = orchardData[0]?.id || null;
+    selectedId = (orchardData.find(t => !t.archived) || orchardData[0])?.id || null;
     renderList();
     renderCard();
     renderMapPins();
