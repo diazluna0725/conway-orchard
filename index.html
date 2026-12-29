@@ -3764,34 +3764,34 @@
       { id: "fig-hardy-chicago-01", name: "Hardy Chicago Fig", pot: "15-gal pot", status: "garage", threshold: 22, action: "Dormant in garage; roots safe." },
 
       // Roll-in outdoor containers
-      { id: "satsuma-bumper-01", name: "Bumper Satsuma Mandarin", pot: "15-gal grow bag (front)", status: "roll", threshold: 32, action: "ROLL INTO GARAGE if forecast < 32°F." },
-      { id: "guava-strawberry-01", name: "Strawberry Guava (10-gal & 5-gal)", pot: "10-gal & 5-gal pots (front)", status: "roll", threshold: 28, action: "ROLL INTO GARAGE if forecast < 28°F." },
-      { id: "kumquat-meiwa-01", name: "Meiwa Kumquat (Younger, 5-gal)", pot: "5-gal pot (covered porch)", status: "roll", threshold: 28, action: "BRING INDOORS if forecast < 28°F." },
+      { id: "satsuma-bumper-01", name: "Bumper Satsuma Mandarin", pot: "15-gal grow bag (front)", status: "roll", threshold: 26, action: "ROLL INTO GARAGE if forecast ≤ 26°F (foliage handles mid-20s, but fabric grow-bag roots freeze faster than ground)." },
+      { id: "guava-strawberry-01", name: "Strawberry Guava (10-gal & 5-gal)", pot: "10-gal & 5-gal pots (front)", status: "roll", threshold: 28, action: "ROLL INTO GARAGE if forecast ≤ 28°F." },
+      { id: "kumquat-meiwa-01", name: "Meiwa Kumquat (Younger, 5-gal)", pot: "5-gal pot (covered porch)", status: "roll", threshold: 25, action: "BRING INDOORS if forecast ≤ 25°F (canopy is very hardy, but 5-gal pot roots need protection in mid-20s)." },
       { id: "fig-colonel-littmans-black-cross-01", name: "Colonel Littman's Black Cross Fig", pot: "1-gal pot (young cutting)", status: "roll", threshold: 28, action: "Move young tender cutting into garage/porch below ~28°F." },
       { id: "loquat-gold-nugget-01", name: "Gold Nugget Loquat", pot: "10-gal grow bag (recovering)", status: "roll", threshold: 28, action: "Move to porch/garage below ~28°F to protect fragile new leaves and blooms." },
-      { id: "yuzu-citrus-01", name: "Yuzu (1-gal pot)", pot: "1-gal pot → Bed Mar 2027", status: "roll", threshold: 22, action: "Young 1-gal pot: tuck into garage/porch if < 22°F." },
-      { id: "citrangequat-thomasville-01", name: "Thomasville Citrangequat (1-gal)", pot: "1-gal pot → Bed Mar 2027", status: "roll", threshold: 22, action: "Young 1-gal pot: tuck into garage/porch if < 22°F." },
-      { id: "clem-yuz-2-2-01", name: "Clem-Yuz 2-2 (1-gal)", pot: "1-gal pot → Bed Mar 2027", status: "roll", threshold: 22, action: "Young 1-gal pot: tuck into garage/porch if < 22°F." },
-      { id: "citrandarin-us942-01", name: "US-942 Citrandarin (1-gal)", pot: "1-gal pot → Bed/Mound Mar 2027", status: "roll", threshold: 22, action: "Young 1-gal pot: tuck into garage/porch if < 22°F." },
+      { id: "yuzu-citrus-01", name: "Yuzu (1-gal pot)", pot: "1-gal pot → Bed Mar 2027", status: "roll", threshold: 26, action: "Tuck 1-gal pot into garage/porch if ≤ 26°F (species is hardy to ~10°F in-ground, but tiny 1-gal rootballs freeze fast)." },
+      { id: "citrangequat-thomasville-01", name: "Thomasville Citrangequat (1-gal)", pot: "1-gal pot → Bed Mar 2027", status: "roll", threshold: 26, action: "Tuck 1-gal pot into garage/porch if ≤ 26°F (very hardy in-ground, but protect small 1-gal rootball until Mar 2027 planting)." },
+      { id: "clem-yuz-2-2-01", name: "Clem-Yuz 2-2 (1-gal)", pot: "1-gal pot → Bed Mar 2027", status: "roll", threshold: 26, action: "Tuck 1-gal pot into garage/porch if ≤ 26°F (protect small 1-gal rootball this winter)." },
+      { id: "citrandarin-us942-01", name: "US-942 Citrandarin (1-gal)", pot: "1-gal pot → Bed/Mound Mar 2027", status: "roll", threshold: 26, action: "Tuck 1-gal pot into garage/porch if ≤ 26°F (protect small 1-gal rootball this winter)." },
 
       // In-ground / raised bed plants with tiered Cover Only vs Cover + Add Lights thresholds
       {
-        id: "mandarin-browns-select-mound-01", name: "Brown's Select Mandarin (Mound)", pot: "SW wall mound",
-        status: "protect", coverThreshold: 27, lightsThreshold: 23,
-        coverAction: "Frost cloth/sheet draped to the ground ( traps radiant wall heat).",
-        lightsAction: "Frost cloth to ground + incandescent/C9 string lights wrapped inside (never let bulbs touch dry fabric/foliage tightly)."
+        id: "mandarin-browns-select-mound-01", name: "Brown's Select Mandarin (Mound)", pot: "SW wall mound (1st winter in-ground)",
+        status: "protect", coverThreshold: 26, lightsThreshold: 22,
+        coverAction: "Frost cloth/sheet draped to the ground (traps radiant SW wall heat & protects graft union).",
+        lightsAction: "Frost cloth to ground + incandescent/C9 string lights inside (protect graft union & young wood below 22°F)."
       },
       {
-        id: "mandarin-miho-mound-01", name: "Miho Mandarin (Mound)", pot: "SW wall mound",
-        status: "protect", coverThreshold: 27, lightsThreshold: 23,
-        coverAction: "Frost cloth/sheet draped to the ground around mound.",
-        lightsAction: "Frost cloth to ground + incandescent/C9 string lights inside canopy for extra 4–8°F buffer."
+        id: "mandarin-miho-mound-01", name: "Miho Mandarin (Mound)", pot: "SW wall mound (2nd winter in-ground)",
+        status: "protect", coverThreshold: 24, lightsThreshold: 20,
+        coverAction: "Frost cloth/sheet draped to the ground around mound (acclimated 2nd-winter satsuma handles mid-20s well).",
+        lightsAction: "Frost cloth to ground + incandescent/C9 string lights inside canopy for extra 4–8°F buffer below 20°F."
       },
       {
-        id: "mandarin-changsha-mound-01", name: "Changsha Mandarin (Mound)", pot: "SW wall mound (Nov transplant)",
-        status: "protect", coverThreshold: 26, lightsThreshold: 21,
-        coverAction: "Frost cloth to the ground (fresh Nov transplant needs gentle radiant buffering).",
-        lightsAction: "Frost cloth to ground + incandescent/C9 heat lights inside (hard freeze on fresh roots)."
+        id: "mandarin-changsha-mound-01", name: "Changsha Mandarin (Mound)", pot: "SW wall mound (Nov 2026 emergency transplant)",
+        status: "protect", coverThreshold: 27, lightsThreshold: 23,
+        coverAction: "Frost cloth to the ground (mature Changsha is ultra-hardy, but fresh Nov transplant + tentative ID needs extra buffering this winter).",
+        lightsAction: "Frost cloth to ground + incandescent/C9 heat lights inside (hard freeze on unestablished transplant roots)."
       },
       {
         id: "blueberry-legacy-mound-01", name: "Legacy Blueberry (Mound)", pot: "North corner mound",
