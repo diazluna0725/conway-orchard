@@ -728,7 +728,7 @@
         padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
         min-height: calc(54px + env(safe-area-inset-top));
         display: grid;
-        grid-template-columns: 1fr auto 1fr;
+        grid-template-columns: auto 1fr auto;
         align-items: center;
         gap: 8px;
         flex-wrap: nowrap;
@@ -765,14 +765,15 @@
       .mobile-header-title {
         display: block;
         text-align: center;
-        font-size: 1.02rem;
+        font-size: 0.98rem;
         font-weight: 700;
         letter-spacing: -0.01em;
         color: #fff;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        max-width: 56vw;
+        min-width: 0;
+        max-width: 100%;
       }
       .mobile-header-right {
         display: flex;
@@ -1825,6 +1826,137 @@
       white-space: nowrap;
     }
 
+    /* Seasonal Intelligence Card */
+    .si-card {
+      background: var(--surface);
+      border: 1px solid #c6dac9;
+      border-top: 4px solid var(--primary);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .si-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .si-kicker {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+    }
+    .si-stage {
+      margin: 2px 0 0;
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .si-conf {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .si-conf-high { background: #dcfce7; color: #166534; }
+    .si-conf-mod { background: #e0f2fe; color: #075985; }
+    .si-conf-low { background: #fef3c7; color: #92400e; }
+
+    .si-block {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+    }
+    .si-block.si-observed-block {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+    .si-block.si-verify-block {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+    .si-block-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+    .si-block-title {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .si-ep-tag {
+      font-size: 0.66rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .si-ep-observed { background: #dcfce7; color: #166534; }
+    .si-ep-expected { background: #e0f2fe; color: #075985; }
+    .si-ep-verify { background: #fef3c7; color: #92400e; }
+
+    .si-text {
+      margin: 0;
+      font-size: 0.87rem;
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .si-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: var(--text);
+      line-height: 1.48;
+    }
+    .si-list li { margin-bottom: 4px; }
+    .si-list li:last-child { margin-bottom: 0; }
+    .si-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .si-grid-2 .si-block { margin-bottom: 0; }
+    .si-basis {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .si-basis summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .si-basis summary::-webkit-details-marker { display: none; }
+    .si-basis-body {
+      padding: 0 12px 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+
     /* Toast Notification */
     .toast {
       position: fixed;
@@ -2626,6 +2758,9 @@
               }
             </div>
           </div>
+
+          <!-- Seasonal Intelligence -->
+          ${renderSeasonalIntelligenceCard(tree)}
 
           ${tree.mainConcern ? `
           <div class="card" style="background:#fef2f2;border-color:#fecaca;color:#7f1d1d;font-size:0.88rem;">
@@ -4735,6 +4870,1280 @@
       saveData();
       renderCard();
       showToast("Entry deleted");
+    }
+
+    // =========================================================================
+    // SEASONAL INTELLIGENCE ENGINE (Conway, SC — Humid Coastal Plain, ~Zone 8b)
+    // Structured species + cultivar seasonal rules, weather-ready adapter,
+    // journal integration, and strict Observed vs Expected vs Needs Verification.
+    // =========================================================================
+
+    // Historical Conway, SC monthly baseline (NOT live sensor data).
+    const CONWAY_CLIMATE_BASELINE = [
+      { season: "Mid-Winter", avgLow: 36, avgHigh: 57, freezeRisk: "High", rain: "Moderate (~3–3.5 in)", note: "Peak chill-hour window; periodic radiation freezes." },
+      { season: "Late Winter", avgLow: 39, avgHigh: 61, freezeRisk: "Moderate–High", rain: "Moderate (~3–3.5 in)", note: "Warm spells can push early stone-fruit buds before late snaps." },
+      { season: "Early Spring", avgLow: 46, avgHigh: 69, freezeRisk: "Low–Moderate", rain: "Moderate (~3.5–4 in)", note: "Average last frost passes mid-to-late March; active budbreak begins." },
+      { season: "Mid-Spring", avgLow: 53, avgHigh: 77, freezeRisk: "Very Low", rain: "Light–Moderate (~2.5–3.5 in)", note: "Rapid canopy flush and pollination; dry spells can occur." },
+      { season: "Late Spring", avgLow: 61, avgHigh: 84, freezeRisk: "None", rain: "Moderate (~3–4 in)", note: "Rising heat and humidity; early fruit sizing." },
+      { season: "Early Summer", avgLow: 69, avgHigh: 89, freezeRisk: "None", rain: "High (~4.5–5.5 in)", note: "Hot, humid afternoons with building thunderstorms." },
+      { season: "Mid-Summer", avgLow: 72, avgHigh: 92, freezeRisk: "None", rain: "High (~5.5–6.5 in)", note: "Peak Conway heat, humidity, and heavy downpours." },
+      { season: "Late Summer", avgLow: 71, avgHigh: 90, freezeRisk: "None", rain: "High (~5.5–6.5 in)", note: "Persistent heat/humidity; tropical rain systems possible." },
+      { season: "Early Autumn", avgLow: 66, avgHigh: 85, freezeRisk: "None", rain: "High (~5–6 in)", note: "Warm early fall with peak tropical rainfall; wood hardening begins." },
+      { season: "Mid-Autumn", avgLow: 55, avgHigh: 76, freezeRisk: "Very Low", rain: "Moderate (~3–3.5 in)", note: "Cooler nights trigger citrus color change and autumn ripening." },
+      { season: "Late Autumn", avgLow: 44, avgHigh: 66, freezeRisk: "Moderate", rain: "Light–Moderate (~2.5–3 in)", note: "First frosts typically arrive; deciduous leaf drop and garage move-in." },
+      { season: "Early Winter", avgLow: 37, avgHigh: 58, freezeRisk: "High", rain: "Moderate (~3–3.5 in)", note: "Dormancy deepens, though mild coastal spells can confuse low-chill plants." }
+    ];
+
+    // Weather adapter hook: returns null fields until live weather integration is connected.
+    function getSeasonalWeatherContext() {
+      return {
+        available: false,
+        location: "Conway, SC",
+        zoneNote: "USDA Zone 8b (long-term climate average, not live microclimate)",
+        recentTemps: null,
+        forecastLow: null,
+        recentFreeze: null,
+        rainfallRecent: null,
+        chillHoursRecorded: null
+      };
+    }
+
+    // Map each plant in inventory to its biological species profile key.
+    function resolveSpeciesKey(tree) {
+      const id = (tree.id || "").toLowerCase();
+      const sci = (tree.scientificName || "").toLowerCase();
+      const name = (tree.commonName || "").toLowerCase();
+      if (id.includes("peach") || sci.includes("prunus persica")) return "peach";
+      if (id.includes("plum") || sci.includes("prunus salicina") || sci.includes("prunus domestica")) return "plum";
+      if (id.includes("pear") || sci.includes("pyrus")) return "pear";
+      if (id.includes("satsuma") || sci.includes("citrus unshiu")) return "satsuma";
+      if (id.includes("kumquat") || sci.includes("fortunella")) return "kumquat";
+      if (id.includes("lemon") || id.includes("calamondin") || sci.includes("meyeri") || sci.includes("citrofortunella")) return "lemon_calamondin";
+      if (id.includes("yuzu") || id.includes("citrangequat") || id.includes("clem-yuz") || id.includes("citrandarin")) return "citrus_hardy_hybrid";
+      if (id.includes("mandarin") || sci.includes("citrus reticulata") || sci.includes("kinokuni")) return "mandarin_hardy";
+      if (id.includes("blueberry") || sci.includes("vaccinium")) return "blueberry";
+      if (id.includes("feijoa") || sci.includes("acca sellowiana")) return "feijoa";
+      if (id.includes("guava-barbie") || sci.includes("psidium guajava")) return "guava_tropical";
+      if (id.includes("guava-strawberry") || sci.includes("psidium cattleyanum")) return "guava_strawberry";
+      if (id.includes("dragon-fruit") || sci.includes("selenicereus")) return "dragon_fruit";
+      if (id.includes("persimmon") || sci.includes("diospyros")) return "persimmon";
+      if (id.includes("fig") || sci.includes("ficus carica")) return "fig";
+      if (id.includes("loquat") || sci.includes("eriobotrya")) return "loquat";
+      if (id.includes("muscadine") || sci.includes("vitis")) return "muscadine";
+      if (id.includes("mulberry") || sci.includes("morus")) return "mulberry";
+      if (id.includes("jujube") || sci.includes("ziziphus")) return "jujube";
+      if (id.includes("pomegranate") || sci.includes("punica")) return "pomegranate";
+      if (id.includes("goumi") || sci.includes("elaeagnus")) return "goumi";
+      if (id.includes("opuntia") || name.includes("prickly pear")) return "opuntia";
+      return "generic_fruit";
+    }
+
+    // Structured species-level seasonal rules (expandable & maintainable).
+    // Each entry maps calendar month (0-11) to a seasonal phase.
+    const SEASONAL_SPECIES_RULES = {
+      peach: {
+        label: "Deciduous Stone Fruit (Peach)",
+        needsChill: true,
+        getPhase(m, ctx) {
+          if (m === 11 || m === 0) return {
+            stage: "Winter Dormancy & Chill Accumulation",
+            doingNow: `Your peach tree is most likely dormant and accumulating winter chill hours on bare wood.${ctx.isContainer ? " Because it is in a container, its root zone experiences faster temperature swings than in-ground trees." : ""}`,
+            comesNext: "Flower bud swelling and pink-tip bloom on 1-year-old wood (typically late February to March in Conway, depending on winter chill).",
+            lookFor: ["Tight, firm dormant flower buds along 1-year-old reddish shoots", "Any premature bud swell during prolonged warm coastal spells", "Bark integrity and clean mound/pot drainage after winter rain"],
+            attention: ["Avoid stimulating early growth—hold nitrogen until active spring budbreak", ctx.isContainer ? "Shield container roots if forecast dips into the low 20s°F or below" : "Keep mound soil draining freely over clay after winter storms", "Verify whether dormant copper fungicide is still pending before bud swell"]
+          };
+          if (m === 1 || m === 2) return {
+            stage: "Bud Swell & Early Spring Bloom",
+            doingNow: "Your peach tree is likely transitioning out of dormancy into bud swelling, pink-tip bloom, and early leaf emergence on 1-year-old wood.",
+            comesNext: "Petal fall, fruit set, and rapid spring shoot expansion (March–April).",
+            lookFor: ["Swelling pink flower buds or open blossoms", "Bee activity on open flowers", "Late-freeze risk if temperatures approach 28°F while blooms are open"],
+            attention: ["Monitor late-freeze forecasts closely once blooms open (open peach blooms are cold-sensitive near 28°F)", "Avoid spraying insecticides while any flowers are open to protect pollinators", "Hold heavy structural cuts once active bloom/flush is underway"]
+          };
+          if (m >= 3 && m <= 5) return {
+            stage: "Fruit Sizing, Thinning & Early Harvest",
+            doingNow: "Your peach tree is likely actively sizing fruit (if it set a crop) and pushing vigorous spring/early-summer shoots.",
+            comesNext: m < 5 ? "Natural 'June drop', hand-thinning, and early-summer ripening (late May–June)." : "Peach ripening, harvest, and post-harvest summer size-control pruning.",
+            lookFor: ["Developing fruitlets and crowded clusters that may need thinning to 6–8 in apart", "Signs of brown rot, leaf curl, or plum curculio crescent marks", "Fallen fruit under the canopy"],
+            attention: ["Clear any fallen fruit within 24 hours to reduce brown rot and yellowjackets", "Watch humid-weather fungal pressure closely as fruit softens", "Maintain steady, even soil moisture without waterlogging the mound"]
+          };
+          if (m >= 6 && m <= 8) return {
+            stage: "Post-Harvest Canopy & Next-Year Bud Set",
+            doingNow: "Your peach tree is likely focused on post-harvest foliage health and forming next year's flower buds along current-season shoots.",
+            comesNext: "Gradual growth slowdown, wood hardening, and autumn leaf drop (October–November).",
+            lookFor: ["Runaway vertical water sprouts shading the open center", "Gummosis or borer frass near the trunk base", "Drought stress or heat wilting during July–August dry spells"],
+            attention: ["Stop all nitrogen after mid-July so new wood hardens off for winter", "Keep interior airflow open to reduce Conway summer humidity diseases", "Avoid late-fall pruning that could push frost-tender shoots"]
+          };
+          return {
+            stage: "Autumn Hardening & Entering Dormancy",
+            doingNow: "Your peach tree is likely slowing down, pulling nutrients back into woody tissue, and shedding leaves as nights cool.",
+            comesNext: "Full winter dormancy and chill-hour accumulation (December–January).",
+            lookFor: ["Gradual yellowing and natural leaf drop", "Any lingering mummified fruit still clinging to branches", "Trunk flare cleanliness before winter mulch settles"],
+            attention: ["Remove any leftover fruit mummies to cut next spring's brown rot carryover", "Hold all pruning and fertilizing until full winter dormancy", "Keep fallen leaves cleared around the mound base"]
+          };
+        }
+      },
+
+      pear: {
+        label: "Deciduous Pome Fruit (Asian Pear)",
+        needsChill: true,
+        getPhase(m) {
+          if (m === 11 || m === 0) return {
+            stage: "Winter Dormancy & Chill Accumulation",
+            doingNow: "Your Asian pear is most likely fully dormant and accumulating winter chill hours (~400–500 hrs needed), with fruiting spurs resting on 2+ year-old wood.",
+            comesNext: "Bud swell and early-to-mid spring flowering (typically March in Conway).",
+            lookFor: ["Intact stubby fruiting spurs along older branches", "Any crossing or dead winter twigs", "Good drainage around the settled mound after rain"],
+            attention: ["Keep the tree undisturbed while dormant—no fertilizer needed in winter", "If planning light dormant clean-up, wait until late winter (February) and avoid heavy heading cuts"]
+          };
+          if (m === 1 || m === 2) return {
+            stage: "Late-Winter Rest to Spring Budbreak",
+            doingNow: "Your pear is likely finishing chill accumulation and preparing for bud swell and spring bloom.",
+            comesNext: "Insect-pollinated flowering, fruit set, and spring shoot growth (March–April).",
+            lookFor: ["Swelling plump flower buds on spurs", "Bee visitors once blossoms open", "Any blackened shoot tips or shepherd's-crook wilting during warm humid spells (fire blight)"],
+            attention: ["Avoid excessive spring nitrogen that forces succulent, fire-blight-prone shoots", "Sterilize pruners with 70% alcohol if removing any suspicious darkened twigs"]
+          };
+          if (m >= 3 && m <= 6) return {
+            stage: "Active Growth & Fruit Development",
+            doingNow: "Your Asian pear is likely expanding its canopy and sizing crisp fruit on permanent fruiting spurs.",
+            comesNext: "Mid-to-late summer fruit maturation and harvest (July–August).",
+            lookFor: ["Developing pears on short spurs", "Upright water sprouts shooting vertically through the center", "Aphids or stink bug dimpling on tender shoots and fruit"],
+            attention: ["Preserve stubby fruiting spurs—avoid accidentally removing them during summer shoot checks", "Keep watering steady during hot dry spells without leaving clay soggy"]
+          };
+          if (m >= 7 && m <= 8) return {
+            stage: "Harvest & Late-Summer Wood Maturation",
+            doingNow: "Your pear is likely ripening or finishing harvest and beginning to harden off summer growth.",
+            comesNext: "Autumn leaf color change and dormancy (October–November).",
+            lookFor: ["Fruit skin color shift and crisp maturity on the tree", "Fallen pears that attract stinging insects", "Late-season leaf spot or rust in humid weather"],
+            attention: ["Pick pears crisp and mature off the tree rather than waiting for them to soften", "Clear fallen fruit within 24 hours and hold nitrogen"]
+          };
+          return {
+            stage: "Autumn Slowdown & Leaf Drop",
+            doingNow: "Your pear is likely entering dormancy and shedding leaves as coastal nights cool.",
+            comesNext: "Full winter dormancy and chill accumulation (December–January).",
+            lookFor: ["Natural leaf drop", "Any dead or broken limbs to note for late-winter clean-up"],
+            attention: ["Hold pruning and fertilizing until late winter", "Rake away fallen leaves to reduce overwintering fungal spores"]
+          };
+        }
+      },
+
+      satsuma: {
+        label: "Evergreen Subtropical Citrus (Satsuma Mandarin)",
+        needsChill: false,
+        getPhase(m, ctx) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: ctx.isGarage ? "Winter Overwintering Quiescence" : "Winter Metabolic Slowdown (Quiescence)",
+            doingNow: ctx.isGarage
+              ? "Your satsuma is likely in a cool, slowed winter state indoors/in the garage, holding evergreen leaves with minimal water uptake."
+              : "Your satsuma is likely experiencing reduced vegetative growth and cool-weather quiescence as temperatures decline, while holding its evergreen canopy.",
+            comesNext: "Spring vegetative flush and fragrant white citrus bloom once consistent warm weather returns (March–April).",
+            lookFor: ["Leaf droop, curling, or bronze/bleached cold burn after chilly nights", "Soil moisture level (roots drink slowly in cool weather)", ctx.isGarage ? "Fine webbing or speckling under leaves (indoor spider mites)" : "Standing water or roof-eave runoff pooling at the mound base"],
+            attention: [ctx.isContainer ? "Keep container ready to roll inside or protect if forecast dips below its cold threshold" : "Be ready to drape frost cloth to the ground (plus incandescent C9 lights on hard freezes)", "Avoid fertilizing or pruning in winter—do not encourage freeze-tender new flushes", "Check soil moisture before watering; cold soggy roots invite Phytophthora root rot"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Spring Flush & Fragrant Bloom",
+            doingNow: "Your satsuma is likely waking from winter slowdown into its primary spring growth flush and fragrant bloom.",
+            comesNext: "Parthenocarpic fruit set (pea-sized fruitlets) and late-spring fruit drop adjustment (April–May).",
+            lookFor: ["Bright green new spring shoots and white fragrant blossoms", "Any winter twig dieback now clearly separated from live green wood", "Interveinal leaf yellowing (iron/zinc/magnesium need in bark mixes)"],
+            attention: ["Wait until freeze risk passes before trimming confirmed winter-dead twigs", ctx.isGarage ? "Acclimate gradually from garage to morning sun before full sun to prevent leaf scorch" : "Monitor drainage during spring storms"]
+          };
+          if (m >= 4 && m <= 7) return {
+            stage: "Fruit Sizing & Summer Flushes",
+            doingNow: "Your satsuma is likely sizing green fruit and producing periodic summer vegetative flushes in Conway's heat.",
+            comesNext: "Autumn sugar accumulation and cool-night rind coloring (September–November).",
+            lookFor: ["Curled, silvery-trailed tender leaves (citrus leafminer on summer flushes)", "Scale insects or greasy spot lesions on older foliage", "Rapid container drying during 90°F+ heat waves"],
+            attention: ["Maintain even soil moisture so developing fruit doesn't split or drop", "Avoid heavy late-summer pruning that forces cold-tender fall flushes", "Keep lowest skirt branches slightly above mulch to limit fungal splash"]
+          };
+          return {
+            stage: "Autumn Maturation & Cold Hardening",
+            doingNow: "Your satsuma is likely concentrating sugars in ripening fruit (if bearing) and beginning to slow vegetative growth as nights cool.",
+            comesNext: "Harvest (if fruiting) followed by winter quiescence and cold protection (November–January).",
+            lookFor: ["Rind color shifting from green to orange as cool nights arrive", "Sweetness check on tree (mandarins do not sweeten after picking)", "Early frost forecasts for exposed containers or young wood"],
+            attention: ["Stop nitrogen so new growth hardens before first freezes", "Inspect container foliage for pests before moving pots indoors for winter"]
+          };
+        }
+      },
+
+      mandarin_hardy: {
+        label: "Cold-Hardy Evergreen Mandarin",
+        needsChill: false,
+        getPhase(m, ctx) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: ctx.isGarage ? "Winter Garage Overwintering" : "Winter Cold Acclimation & Rest",
+            doingNow: ctx.isGarage
+              ? "Your young mandarin is likely resting under garage lights with slowed winter growth and modest water needs."
+              : "Your cold-hardy mandarin is likely in cool-weather quiescence, conserving energy and hardening foliage/stems against coastal cold snaps.",
+            comesNext: "Spring vegetative flush and root expansion once soil temperatures warm (March–April).",
+            lookFor: ["Firm green leaves vs. any freeze-bronzed tips", "Root-zone moisture (avoid soggy cold soil)", "Thorny rootstock suckers emerging below the graft"],
+            attention: ["Avoid pruning or feeding during winter", ctx.isGarage ? "Monitor moisture every 7–14 days under garage lights and check for spider mites" : "Provide frost-cloth buffering on hard freezes while young roots are still establishing"]
+          };
+          if (m >= 2 && m <= 4) return {
+            stage: "Spring Flush & Establishment",
+            doingNow: "Your mandarin is likely pushing its main spring flush and expanding feeder roots as Conway temperatures warm.",
+            comesNext: "Summer canopy building and periodic warm-season flushes (May–August).",
+            lookFor: ["Fresh bright-green spring shoots", "Aphids or leafminers on tender tips", "Signs of iron/micronutrient yellowing on new leaves"],
+            attention: ["Wait until freeze risk is over before snipping any winter-damaged twigs", ctx.isContainer ? "Acclimate gradually outdoors and hold heavy feeding right after spring repotting" : "Keep mulch 2–3 inches back from the trunk flare"]
+          };
+          if (m >= 5 && m <= 7) return {
+            stage: "Summer Canopy Growth",
+            doingNow: "Your mandarin is likely growing through warm-season flushes and building root and canopy structure.",
+            comesNext: "Autumn growth slowdown and cold acclimation (September–November).",
+            lookFor: ["Citrus leafminer trails on new summer leaves", "Consistent moisture in small pots or mounds during heat spikes"],
+            attention: ["Water steadily without waterlogging", "Avoid pruning after mid-summer so late flushes don't stay tender into winter"]
+          };
+          return {
+            stage: "Autumn Hardening",
+            doingNow: "Your mandarin is likely slowing vegetative growth and acclimating wood for winter.",
+            comesNext: "Winter quiescence and cold-weather monitoring (December–February).",
+            lookFor: ["Hardening of late-summer shoots", "Pest check on undersides of leaves before winter"],
+            attention: ["Hold nitrogen in autumn", "Prepare cold-protection plan for young or potted trees"]
+          };
+        }
+      },
+
+      kumquat: {
+        label: "Evergreen Citrus (Kumquat)",
+        needsChill: false,
+        getPhase(m, ctx) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Deep Winter Quiescence",
+            doingNow: `Your kumquat is likely in deeper winter rest than most citrus${ctx.isGarage ? " while overwintering indoors/in the garage" : ""}, holding foliage and any winter fruit with very slow water use.`,
+            comesNext: "Gradual spring warming—kumquats typically stay quiet longer and bloom later in spring than satsumas or lemons.",
+            lookFor: ["Dry top inch of potting mix before watering", "Spider mites or scale on indoor/garage foliage", "Any bright orange winter fruit ripening on mature branches"],
+            attention: ["Keep soil slightly on the drier side while growth is paused to avoid winter root rot", "Avoid pruning during winter—especially on stressed or single-branch trees", ctx.isContainer ? "Bring outdoor porch pots inside if temperatures dip below ~28°F" : "Monitor hard freeze forecasts"]
+          };
+          if (m >= 2 && m <= 4) return {
+            stage: "Delayed Spring Wake-Up & Late-Spring Bloom",
+            doingNow: "Your kumquat is likely waking slowly from winter rest; kumquats naturally bloom later than most other citrus, helping them dodge late frosts.",
+            comesNext: "Fragrant late-spring/early-summer bloom and fruit set (May–June).",
+            lookFor: ["Slow emergence of new shoots and flower buds later in spring", "Spider mites or scale lingering from indoor winter storage"],
+            attention: ["Acclimate gradually from indoors/garage to full sun over 5–10 days", "Don't worry if it flushes later than your satsumas—that is normal kumquat biology"]
+          };
+          if (m >= 5 && m <= 8) return {
+            stage: "Summer Bloom, Fruit Set & Growth",
+            doingNow: "Your kumquat is likely flowering or sizing small green fruit while adding compact summer growth.",
+            comesNext: "Autumn fruit sizing and winter ripening (October–January).",
+            lookFor: ["Small round or bell-shaped green fruitlets", "Citrus leafminer on tender new tips", "Fast pot drying in peak summer heat"],
+            attention: ["Keep container watering steady in summer heat", "Avoid heavy shearing; kumquats naturally stay compact"]
+          };
+          return {
+            stage: "Autumn Fruit Coloring & Hardening",
+            doingNow: "Your kumquat is likely coloring fruit (if bearing) and settling into cool-weather rest.",
+            comesNext: "Winter fruit harvest and deep winter quiescence (December–February).",
+            lookFor: ["Fruit turning full orange on the tree", "Pests on leaves before indoor/garage move-in"],
+            attention: ["Stop nitrogen in fall", "Prepare porch/indoor shelter before hard freezes"]
+          };
+        }
+      },
+
+      lemon_calamondin: {
+        label: "Ever-Bearing Tender Citrus (Lemon / Calamondin)",
+        needsChill: false,
+        getPhase(m, ctx) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Indoor / Garage Winter Maintenance",
+            doingNow: "Your tender citrus is likely in a slowed indoor/garage winter phase, though lemons and calamondins can still hold fruit or push occasional blooms in warm rooms.",
+            comesNext: "Gradual spring move-out and vigorous spring bloom/flush once Conway freeze danger ends (March–April).",
+            lookFor: ["Tiny webbing, stippled leaves, or mites (very common in dry indoor winter air)", "Soil moisture—avoid keeping cool winter roots constantly wet", "Leaf drop from sudden drafts or low light"],
+            attention: ["Inspect leaf undersides regularly for spider mites and rinse foliage as needed", "Water only when the top 1–2 inches feel dry", "Keep protected from freezing outdoor air (<28°F)"]
+          };
+          if (m >= 2 && m <= 4) return {
+            stage: "Spring Acclimation & Heavy Bloom Wave",
+            doingNow: "Your citrus is likely transitioning back outdoors and pushing fragrant spring blooms and new shoots.",
+            comesNext: "Fruit set and active warm-season growth (May–August).",
+            lookFor: ["Fragrant white/purple-tinged blossoms and developing fruitlets", "Leaf chlorosis (yellow leaves with green veins) signaling micronutrient needs", "Sunburn if moved too quickly from garage to midday sun"],
+            attention: ["Acclimate in shade/morning sun for 5–10 days before full sun", "Hold pruning until pest pressure is clear and spring growth is active"]
+          };
+          if (m >= 5 && m <= 8) return {
+            stage: "Summer Fruit Sizing & Repeat Flushes",
+            doingNow: "Your citrus is likely sizing fruit and cycling through warm-season growth and occasional repeat blooms.",
+            comesNext: "Autumn fruit ripening and pre-winter pest check (October–November).",
+            lookFor: ["Fast container drying in summer heat", "Citrus leafminer, scale, or aphids on new flushes", "Fruit turning from green toward yellow/orange"],
+            attention: ["Maintain consistent dawn watering in grow bags/pots", "Watch for scale or mites before fall move-in"]
+          };
+          return {
+            stage: "Autumn Ripening & Pre-Winter Move-In",
+            doingNow: "Your citrus is likely ripening fruit on the tree and preparing to transition indoors/into the garage before freezing weather.",
+            comesNext: "Indoor/garage winter care and winter harvest (December–February).",
+            lookFor: ["Full yellow/orange color on ripe fruit", "Spider mites or scale hiding on stems and leaf undersides"],
+            attention: ["Rinse foliage and inspect carefully for pests before bringing indoors", "Move into shelter before forecast lows approach 28–32°F"]
+          };
+        }
+      },
+
+      citrus_hardy_hybrid: {
+        label: "Cold-Hardy Citrus Hybrid",
+        needsChill: false,
+        getPhase(m, ctx) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Winter Quiescence (Pre-Transplant Young Stock)",
+            doingNow: `Your cold-hardy citrus hybrid is likely in cool-weather rest.${ctx.isContainer ? " Although mature trees are very cold-hardy, a young 1-gallon container has exposed roots that chill much faster than in-ground soil." : ""}`,
+            comesNext: ctx.isContainer ? "Planned March 2027 transplant into a raised bed/mound followed by spring root establishment." : "Spring vegetative flush once soil warms (March–April).",
+            lookFor: ["Healthy green bark and foliage", "Root-zone moisture in small 1-gal pot (don't let it stay waterlogged)", "Severe freeze forecasts below ~22°F for small 1-gal pots"],
+            attention: [ctx.isContainer ? "Tuck small 1-gal pots into the garage or porch if forecast dips below ~22°F" : "Keep mound/bed draining well", "Hold pruning and fertilizing until after spring transplant settles"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Spring Transplant & Root Establishment",
+            doingNow: "Your hardy citrus hybrid is entering its prime spring planting and initial growth window.",
+            comesNext: "Active spring/summer canopy and root expansion (April–August).",
+            lookFor: ["New bright-green shoot tips once roots settle", "Even moisture around freshly planted rootballs", "Thorny rootstock suckers below the graft"],
+            attention: ["If newly transplanted into a raised bed/mound in March, hold granular fertilizer for 3–4 weeks while roots settle", "Keep all healthy upper leaves to power root growth"]
+          };
+          if (m >= 4 && m <= 7) return {
+            stage: "Warm-Season Root & Canopy Building",
+            doingNow: "Your hardy citrus is likely pushing warm-season growth flushes and anchoring roots into its bed or container.",
+            comesNext: "Autumn growth slowdown and winter cold hardening (September–November).",
+            lookFor: ["Citrus leafminer on tender summer flushes", "Steady moisture during peak Conway heat"],
+            attention: ["Avoid heavy pruning in year 1", "Keep watering even without letting clay subsoil stay soggy"]
+          };
+          return {
+            stage: "Autumn Cold Acclimation",
+            doingNow: "Your hardy citrus is likely slowing growth and hardening stems ahead of winter.",
+            comesNext: "Winter quiescence (December–February).",
+            lookFor: ["Hardening of late-season shoots", "Scale or aphids before winter"],
+            attention: ["Hold nitrogen in autumn so shoots harden properly", "Protect young plants during severe freezes"]
+          };
+        }
+      },
+
+      blueberry: {
+        label: "Highbush Blueberry (Ericaceous Shrub)",
+        needsChill: true,
+        getPhase(m) {
+          if (m === 11 || m === 0) return {
+            stage: "Semi-Dormant Winter Rest & Internal Bud Development",
+            doingNow: "Your blueberry is likely semi-dormant (often holding some leaves in Zone 8b) while accumulating chill hours and developing plump flower buds internally.",
+            comesNext: "Early-spring bell-shaped flowering and bee pollination (typically February–March in Conway).",
+            lookFor: ["Plump rounded flower buds near twig tips", "Stray off-season December/January blooms triggered by mild Conway warm spells", "Acidic pine-bark/pine-straw mulch depth over shallow roots"],
+            attention: ["Watch stray open winter blooms—they freeze around 28°F (on young bushes, pinching stray winter flowers helps direct energy into roots)", "Hold all fertilizer until late winter/early spring, and stick strictly to acidic fertilizers when feeding resumes"]
+          };
+          if (m === 1 || m === 2) return {
+            stage: "Late-Winter Bud Swell & Early Spring Bloom",
+            doingNow: "Your blueberry is likely swelling flower buds and opening early bell-shaped blossoms as chill requirements finish.",
+            comesNext: "Buzz-pollination by bees, green berry set, and spring shoot flush (March–April).",
+            lookFor: ["Open white/pinkish bell flowers", "Bumblebees and mason bees working blooms", "Late frost forecasts near 28°F while flowers are open"],
+            attention: ["Protect open blooms with light frost cloth if a hard late freeze threatens", "Keep acidic pine-bark soil evenly damp—fine fibrous roots dry out fast"]
+          };
+          if (m >= 3 && m <= 5) return {
+            stage: "Berry Development & Spring/Early-Summer Harvest",
+            doingNow: "Your blueberry is likely sizing berries, ripening fruit, and pushing new vegetative canes.",
+            comesNext: "Summer cane maturation and next year's flower bud initiation (June–August).",
+            lookFor: ["Berries turning full deep blue (wait 2–3 days after turning blue for peak sweetness)", "Bird pressure on ripening clusters", "Yellowing between leaf veins (possible pH creep above 5.2 / iron chlorosis)"],
+            attention: ["Net ripening berries if birds begin stripping fruit", "Keep shallow roots cool and consistently moist under pine-bark mulch"]
+          };
+          if (m >= 6 && m <= 8) return {
+            stage: "Summer Heat Protection & Next-Year Bud Initiation",
+            doingNow: "Your blueberry is likely enduring Conway's peak summer heat while beginning to form next spring's flower buds on 1-year-old wood.",
+            comesNext: "Autumn leaf color, gradual slowdown, and semi-dormancy (October–November).",
+            lookFor: ["Leaf-edge scorch or wilting during 90°F+ afternoons", "Iron chlorosis on new growth", "Consistent moisture in the 4×2 bed and north mound"],
+            attention: ["Prioritize consistent moisture and mulch—heat and dry roots are a top risk in Conway summers", "Avoid high-pH fertilizers; maintain target soil pH 4.5–5.2"]
+          };
+          return {
+            stage: "Autumn Slowdown & Bud Maturation",
+            doingNow: "Your blueberry is likely hardening canes and transitioning into semi-dormancy as temperatures drop.",
+            comesNext: "Winter chill accumulation and internal flower bud rest (December–January).",
+            lookFor: ["Red/bronze autumn foliage tints", "Plump flower buds forming at shoot tips", "Any premature warm-spell blooms"],
+            attention: ["Stop nitrogen in fall", "Top up pine-bark or pine-straw mulch before winter"]
+          };
+        }
+      },
+
+      feijoa: {
+        label: "Hardy Evergreen Shrub (Feijoa / Pineapple Guava)",
+        needsChill: true,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Evergreen Winter Rest",
+            doingNow: "Your feijoa is likely resting quietly with its silver-backed evergreen foliage intact while easily meeting its modest chill requirement (~100–200 hrs).",
+            comesNext: "Spring vegetative flush followed by showy late-spring white-and-red blossoms (April–May).",
+            lookFor: ["Firm waxy green leaves with silvery undersides", "Settled soil and good drainage around the raised beds", "Any dead twigs to clear in late winter"],
+            attention: ["Mature feijoas are well-suited to Conway winters (~12–15°F hardy) and need no garage protection", "Hold pruning right before bloom so you don't remove spring flower wood"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Spring Flush & Flower Bud Formation",
+            doingNow: "Your feijoa is likely pushing fresh spring shoots where this season's flower buds will develop.",
+            comesNext: "Late-spring flowering and bird/bee cross-pollination (May).",
+            lookFor: ["New silvery-green shoot tips", "Developing round flower buds along new growth"],
+            attention: ["Avoid shearing outer tips now—feijoas flower on current-season shoots", "Maintain steady raised-bed moisture during spring dry spells"]
+          };
+          if (m === 4 || m === 5) return {
+            stage: "Showy Bloom & Cross-Pollination",
+            doingNow: "Your feijoa is likely blooming with fleshy white-and-crimson petals that attract birds and large bees for cross-pollination.",
+            comesNext: "Slow summer fruit sizing (June–September).",
+            lookFor: ["Open red-and-white flowers and bird/bee visitors", "Small green fruitlets swelling behind spent blossoms"],
+            attention: ["Encourage pollinators and avoid spraying insecticides during bloom", "Keep raised beds evenly watered during early summer heat"]
+          };
+          if (m >= 6 && m <= 8) return {
+            stage: "Summer Fruit Sizing & Heat Resilience",
+            doingNow: "Your feijoa is likely sizing oblong green fruit steadily through Conway's summer heat.",
+            comesNext: "Autumn ripening and natural fruit drop (October–November).",
+            lookFor: ["Plumping green fruit hidden inside the canopy", "Dry pockets in the 5×5 raised bed during hot stretches"],
+            attention: ["Water deeply during dry spells so fruit sizes up well", "Keep mulch beneath the canopy clean for upcoming natural fruit drop"]
+          };
+          return {
+            stage: "Autumn Ripening & Natural Fruit Drop",
+            doingNow: "Your feijoa is likely ripening fruit (if mature/bearing) and slowing vegetative growth as autumn cools.",
+            comesNext: "Evergreen winter rest (December–February).",
+            lookFor: ["Fragrant ripe green fruit dropping naturally onto the mulch", "Soft give when gently pressed"],
+            attention: ["Collect fallen fruit daily for peak tropical aroma and clean sanitation", "Light shaping can wait until after harvest or late winter"]
+          };
+        }
+      },
+
+      guava_tropical: {
+        label: "Tropical Evergreen Guava (Psidium guajava)",
+        needsChill: false,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Winter Overwintering Stress & Leaf-Drop Rest",
+            doingNow: "Your tropical guava is likely experiencing cool, dim winter garage stress—heavy leaf drop and halted growth are common while the tree conserves energy.",
+            comesNext: "Late-spring leaf flush once outdoor night temperatures stay consistently warm (April–May).",
+            lookFor: ["Green cambium under bark (gentle scratch check in spring if unsure)", "Soil moisture—barely damp, NEVER soggy while leafless", "Garage temperatures staying safely above freezing (>34°F)"],
+            attention: ["Water very sparingly while mostly leafless—overwatering dormant tropical roots is the #1 winter root-rot risk", "Do NOT prune in winter while leafless; wait until May leaf flush confirms live wood", "Keep in garage away from any freezing air"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Late-Winter Hold to Cautious Spring Move-Out",
+            doingNow: "Your tropical guava is likely waiting for sustained warmth before pushing strong new spring foliage.",
+            comesNext: "Active new leaf flush in late April–May, followed by summer blossoms.",
+            lookFor: ["Tiny green buds swelling along live branches", "Dry vs. damp soil before watering"],
+            attention: ["Do not rush into full harsh sun—start in dappled/porch shade for 7–14 days once night lows stay safely warm", "Hold pruning until live buds clearly break"]
+          };
+          if (m >= 4 && m <= 7) return {
+            stage: "Active Tropical Flush, Bloom & Fruit Sizing",
+            doingNow: "Your tropical guava is likely pushing vigorous warm-season shoots, blooming on new growth, and sizing fruit in Conway's heat.",
+            comesNext: "Late-summer to autumn fruit ripening (August–October).",
+            lookFor: ["New leafy shoots and white brush-like flowers", "Developing green guavas", "Aphids or whiteflies on tender tips"],
+            attention: ["Now that foliage is full, water generously during hot summer days", "Wait until live growth confirms dead tips before any light May clean-up"]
+          };
+          return {
+            stage: "Autumn Harvest & Pre-Winter Move-In",
+            doingNow: "Your tropical guava is likely ripening late fruit and becoming sensitive to cooling autumn nights.",
+            comesNext: "Garage move-in before forecast lows approach 32–34°F (mid-November).",
+            lookFor: ["Softening, fragrant pink-fleshed guavas", "Fall night lows dipping into the 40s°F"],
+            attention: ["Clear any fallen soft guavas within 24 hours", "Stage the 15-gal pot on a dolly and move into the garage before the first frost"]
+          };
+        }
+      },
+
+      guava_strawberry: {
+        label: "Subtropical Evergreen (Strawberry Guava)",
+        needsChill: false,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Mild-Winter Slowdown (Cold-Sensitive Roll-In)",
+            doingNow: "Your strawberry guava is likely slowed by winter cool spells, though it can still hold glossy green leaves and even push light tender growth during mild Conway weeks.",
+            comesNext: "Stronger spring flush and white spring/summer blossoms once freeze danger ends (March–April).",
+            lookFor: ["Tender new winter leaf tips (most vulnerable to frost)", "Forecast lows dipping near 28°F", "Container soil drying slowly in cool air"],
+            attention: ["Roll pots into the garage whenever forecast lows dip below ~28°F", "Avoid fertilizing during winter", "Check container moisture before watering"]
+          };
+          if (m >= 2 && m <= 4) return {
+            stage: "Spring Flush & Bloom",
+            doingNow: "Your strawberry guava is likely expanding glossy new shoots and preparing white brush-like blooms on current-season growth.",
+            comesNext: "Summer berry sizing (June–August).",
+            lookFor: ["Vigorous new shoots and white blossoms", "Root crowding in smaller pots (like the 5-gal pot planned for upgrade)"],
+            attention: ["If repotting from 5-gal to 10-gal in spring, wait ~2 weeks before applying granular fertilizer", "Watch for iron chlorosis on new leaves"]
+          };
+          if (m >= 5 && m <= 8) return {
+            stage: "Berry Sizing & Late-Summer Harvest",
+            doingNow: "Your strawberry guava is likely sizing and ripening tangy-sweet red berries in Conway's summer warmth.",
+            comesNext: "Autumn growth slowdown and winter roll-in readiness (October–November).",
+            lookFor: ["Round green berries turning deep red", "Rapid container drying during hot weeks"],
+            attention: ["Pick berries when mature red for peak flavor", "Keep consistent morning watering in summer heat"]
+          };
+          return {
+            stage: "Autumn Slowdown & Freeze Prep",
+            doingNow: "Your strawberry guava is likely winding down active growth as autumn nights cool.",
+            comesNext: "Winter roll-in protection whenever lows approach 28°F (November–February).",
+            lookFor: ["Scale or aphids before winter", "Forecast lows dipping toward freezing"],
+            attention: ["Stop nitrogen in fall", "Keep pots ready to roll into the garage on freeze nights"]
+          };
+        }
+      },
+
+      dragon_fruit: {
+        label: "Climbing Tropical Cactus (Dragon Fruit / Pitaya)",
+        needsChill: false,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Winter Garage Rest (Dry Cactus Dormancy)",
+            doingNow: "Your dragon fruit cuttings are likely resting in the garage under low light, with CAM cactus metabolism slowed and minimal water demand.",
+            comesNext: "Gradual spring move-out and warm-season stem growth once all freeze risk passes (late March–April).",
+            lookFor: ["Soft, mushy, or yellowing spots on arms (stem rot warning)", "Potting mix staying mostly dry between light checks", "Garage temperatures staying safely above freezing (>32°F)"],
+            attention: ["Keep potting mix mostly dry during winter—cold wet cactus roots and stems rot quickly", "Cut out any mushy rot promptly with alcohol-sterilized shears and keep cuts dry", "Keep Zone 3 drip shut-off valves closed"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Spring Move-Out & Gradual Sun Acclimation",
+            doingNow: "Your dragon fruit is likely ready to transition outdoors once Conway frost danger ends and resume climbing/branching growth.",
+            comesNext: "Vigorous summer arm growth and night-blooming flower buds (May–August).",
+            lookFor: ["New fleshy green shoot tips", "Pale yellow bleaching (sunburn if moved too abruptly into harsh afternoon sun)"],
+            attention: ["Shade afternoon sun during the first 1–2 weeks outdoors to prevent sunscald", "Resume light watering gradually as temperatures warm"]
+          };
+          if (m >= 4 && m <= 8) return {
+            stage: "Active Growth, Night Blooms & Summer Harvest",
+            doingNow: "Your dragon fruit is likely growing hanging canopy arms and—on mature arms—producing large night-opening white blooms and summer fruit.",
+            comesNext: "Fruit ripening (~30–45 days after bloom) and autumn slowdown (September–October).",
+            lookFor: ["Round flower buds emerging along mature hanging arms", "Huge white flowers opening at dusk (hand-pollinate with Sugar Dragon pollen if available)", "Afternoon sunburn or cactus rust spots during humid heat"],
+            attention: ["Strip side shoots off the vertical climbing trunk and tip-pinch arms crossing the trellis top", "Avoid soggy pots after heavy summer downpours—dragon fruit prefers deeper, less-frequent watering"]
+          };
+          return {
+            stage: "Autumn Slowdown & Garage Move-In",
+            doingNow: "Your dragon fruit is likely finishing late-season growth and preparing for dry winter garage storage.",
+            comesNext: "Garage move-in before temperatures approach 32°F (mid-November).",
+            lookFor: ["Any soft or damaged stem tips before bringing inside", "Forecast lows dipping into the 30s°F"],
+            attention: ["Taper watering down so pots enter the garage on the dry side", "Move indoors before any frost or freezing temperatures"]
+          };
+        }
+      },
+
+      persimmon: {
+        label: "Deciduous Asian Persimmon (Diospyros kaki)",
+        needsChill: true,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Full Winter Dormancy",
+            doingNow: "Your Asian persimmon is most likely fully dormant with bare wood, easily meeting its modest winter chill requirement (~100–200 hrs) while resting its developing taproot.",
+            comesNext: "Mid-spring budbreak and new leafy shoots (typically March–April in Conway).",
+            lookFor: ["Clean dormant buds along bare branches", "Well-drained raised-bed soil over clay after winter rain"],
+            attention: ["Persimmon is fully cold-hardy in Zone 8b—no cold protection needed once dormant", "Avoid heavy winter heading cuts; only light structural thinning if needed in late winter"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Spring Leaf-Out & Flowering",
+            doingNow: "Your persimmon is likely breaking dormancy, pushing new spring shoots, and forming blossoms on current-season growth.",
+            comesNext: "Fruit set and early summer fruit retention (May–June).",
+            lookFor: ["New glossy green leaves emerging", "Small cream-colored flowers along new shoots", "Curled leaf margins (persimmon psyllid)"],
+            attention: ["Go very light on nitrogen—excess nitrogen on young persimmons triggers premature fruit drop", "Maintain wide 45–60° scaffold angles since persimmon wood can be brittle under heavy crops"]
+          };
+          if (m >= 4 && m <= 7) return {
+            stage: "Canopy Expansion & Fruit Sizing",
+            doingNow: "Your persimmon is likely growing steadily and sizing fruit (if bearing) through Conway's warm summer.",
+            comesNext: "Autumn fruit coloring and softening (October–November).",
+            lookFor: ["Developing green persimmons and any normal early fruit drop", "Leaf spot during wet humid stretches"],
+            attention: ["Keep watering steady during dry summer weeks to minimize fruit drop", "Skip heavy summer nitrogen"]
+          };
+          return {
+            stage: "Autumn Ripening, Foliage Color & Dormancy",
+            doingNow: "Your persimmon is likely coloring fruit orange, displaying vibrant autumn foliage, and preparing for winter leaf drop.",
+            comesNext: "Full winter dormancy (December–February).",
+            lookFor: ["Firm-orange to soft-ripe fruit (astringent cultivars like Saijo must soften fully before eating)", "Orange-red fall leaf color and natural drop"],
+            attention: ["Clear any fallen soft persimmons within 24 hours", "Allow leaves to drop naturally before winter"]
+          };
+        }
+      },
+
+      fig: {
+        label: "Deciduous Fig (Ficus carica)",
+        needsChill: true,
+        getPhase(m, ctx) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: ctx.isGarage ? "Dormant Garage Overwintering" : "Winter Dormancy",
+            doingNow: ctx.isGarage
+              ? "Your fig is most likely fully dormant in the garage, resting bare branches and protected roots with minimal water demand."
+              : "Your fig is most likely fully dormant on bare wood, accumulating its modest chill requirement (~100–200 hrs).",
+            comesNext: "Mid-spring budbreak and rapid new shoot growth (March–April).",
+            lookFor: ["Firm green terminal buds at branch tips", ctx.isGarage ? "Potting mix barely damp (never soggy) while dormant" : "Any cold tip dieback after hard freezes on young cuttings"],
+            attention: [ctx.isGarage ? "Check garage pot moisture lightly every 2–3 weeks—do not soak dormant roots" : "Protect very young first-year cuttings on hard freezes (<20–25°F)", "Wait until late winter (February) for any dormant shaping, and wear gloves against milky latex sap"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Spring Budbreak & Shoot Surge",
+            doingNow: "Your fig is likely breaking dormancy and pushing lush new current-season shoots where the main fig crop will form.",
+            comesNext: "Main-crop fig formation along leaf axils (May–June).",
+            lookFor: ["Swelling green terminal buds opening into lobed leaves", "Any winter-killed tips that fail to leaf out"],
+            attention: [ctx.isContainer ? "Acclimate garage figs gradually outdoors and avoid burning tender young roots with heavy fertilizer" : "Keep raised-bed moisture steady as shoots expand"]
+          };
+          if (m >= 4 && m <= 7) return {
+            stage: "Main-Crop Fig Development & Ripening",
+            doingNow: "Your fig is likely forming and ripening main-crop figs along new shoots during Conway's warm summer.",
+            comesNext: "Peak late-summer harvest followed by autumn dormancy (August–October).",
+            lookFor: ["Tiny green figs at leaf nodes swelling and drooping at the neck when ripe", "Rust-colored spots on older leaves (fig rust in coastal humidity)", "Fruit splitting or souring after heavy downpours"],
+            attention: ["Clear fallen ripe figs within 24 hours to deter beetles, ants, and yellowjackets", "Stop nitrogen after June so fruit flavor stays concentrated", "Ease back slightly on watering right as figs ripen to reduce splitting"]
+          };
+          return {
+            stage: "Late Harvest & Entering Dormancy",
+            doingNow: "Your fig is likely finishing any remaining main-crop fruit and yellowing/dropping leaves as nights cool.",
+            comesNext: "Full winter dormancy (December–February).",
+            lookFor: ["Yellowing leaves dropping naturally", "Remaining unripe figs that won't finish before frost"],
+            attention: ["Rake fallen rust-affected leaves to lower next year's inoculum", ctx.isContainer ? "Move container figs into the garage once dormant before hard freezes" : "Hold pruning until late winter"]
+          };
+        }
+      },
+
+      loquat: {
+        label: "Winter-Blooming Evergreen (Loquat)",
+        needsChill: false,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Reverse-Season Winter Bloom / Recovery Window",
+            doingNow: "Loquats have an unusual autumn/winter bloom cycle—mature trees normally bloom now for spring fruit, while a recovering or stressed tree will prioritize rebuilding leaves and roots.",
+            comesNext: "Spring fruit sizing (if blooms survive freezes) and warm spring vegetative recovery (March–May).",
+            lookFor: ["Tender new emerging leaves (high priority if recovering)", "Aphids clustering on soft new foliage", "Any fuzzy flower panicles (which freeze below ~26–28°F)"],
+            attention: ["Move container to porch/garage below ~28°F to protect fragile new leaves or blooms", "Inspect tender new leaves closely for aphids and treat gently with soap/water if spotted", "Hold all pruning while recovering—every healthy leaf feeds root recovery"]
+          };
+          if (m >= 2 && m <= 4) return {
+            stage: "Spring Ripening & Canopy Recovery",
+            doingNow: "Your loquat is likely ripening spring fruit (on established bearing trees) and pushing fresh spring foliage as temperatures warm.",
+            comesNext: "Summer evergreen foliage maturation and heat management (June–August).",
+            lookFor: ["Golden-orange spring fruit clusters (when mature)", "Steady new leaf expansion", "Aphids on tender shoots or fire blight strikes in warm wet springs"],
+            attention: ["Shade gently during intense afternoon sun if the tree is still rebuilding a sparse canopy", "Feed very lightly only once flushing strongly"]
+          };
+          if (m >= 5 && m <= 8) return {
+            stage: "Summer Maintenance & Flower Panicle Prep",
+            doingNow: "Your loquat is likely maturing evergreen leaves and storing energy for autumn/winter flower panicles.",
+            comesNext: "Autumn flower panicle emergence (October–December).",
+            lookFor: ["Grow-bag moisture during 90°F+ Conway heat", "Scale or aphids on new tips"],
+            attention: ["Keep grow-bag watering consistent in summer heat", "Avoid topping branch tips—loquats bloom at shoot terminals"]
+          };
+          return {
+            stage: "Autumn Flower Panicle Initiation",
+            doingNow: "Your loquat is likely initiating fuzzy terminal flower panicles for its winter bloom cycle.",
+            comesNext: "Winter blooming and freeze monitoring (December–February).",
+            lookFor: ["Fuzzy cream flower buds at branch tips", "Early frost forecasts below 28°F"],
+            attention: ["Protect container from hard freezes if blooming or pushing tender leaves", "Avoid late-fall pruning"]
+          };
+        }
+      },
+
+      muscadine: {
+        label: "Deciduous Native Vine (Muscadine)",
+        needsChill: true,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Winter Vine Dormancy",
+            doingNow: "Your muscadine vine is most likely fully dormant along its trellis, accumulating its ~200–300 chill hours.",
+            comesNext: "Late-winter dormant spur pruning (Feb) followed by mid-spring budbreak (March–April).",
+            lookFor: ["Secure ties along the trellis wire", "1-year-old lateral shoots ready for 2–3 bud spur pruning (or main trunk height for year-1 cordon training)"],
+            attention: ["Fully cold-hardy in Conway—no freeze protection needed", "Note: clear sap 'bleeding' after late-winter pruning is completely normal and harmless for muscadines"]
+          };
+          if (m >= 2 && m <= 4) return {
+            stage: "Spring Budbreak & Cordon/Shoot Growth",
+            doingNow: "Your muscadine is likely breaking buds along its spurs/cordons and sending out vigorous green fruiting shoots.",
+            comesNext: "Late-spring bloom and summer berry cluster sizing (May–July).",
+            lookFor: ["Green shoots emerging along the horizontal wire", "Unwanted shoots sprouting low on the main trunk below the wire"],
+            attention: ["Rub off competing shoots below the cordon wire", "Watch watering closely in compact raised beds during dry spring weeks"]
+          };
+          if (m >= 5 && m <= 8) return {
+            stage: "Cluster Sizing & Late-Summer Harvest",
+            doingNow: "Your muscadine is likely sizing and ripening sweet berry clusters along the trellis during Conway's summer.",
+            comesNext: "Autumn leaf drop and dormancy (October–November).",
+            lookFor: ["Clusters coloring dark purple/red and softening slightly on the vine", "Japanese beetles on leaves or yellowjackets on split berries", "Rampant tendrils crowding nearby fences"],
+            attention: ["Wait for full vine ripeness (muscadines do not sweeten after picking)", "Clear fallen grapes within 24 hours to prevent staining and yellowjackets"]
+          };
+          return {
+            stage: "Autumn Leaf Drop & Dormancy",
+            doingNow: "Your muscadine is likely turning yellow, shedding leaves, and hardening woody canes for winter.",
+            comesNext: "Full winter dormancy and late-winter spur pruning (December–February).",
+            lookFor: ["Complete leaf drop exposing cordon structure", "Any loose trellis wires or ties"],
+            attention: ["Hold pruning until late winter (late Jan–Feb)"]
+          };
+        }
+      },
+
+      mulberry: {
+        label: "Deciduous Genetic Dwarf (Mulberry)",
+        needsChill: true,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Full Winter Dormancy (Dormant-Only Pruning Window)",
+            doingNow: "Your Gerardi dwarf mulberry is most likely 100% dormant with compact short-internode wood resting over winter.",
+            comesNext: "Very late spring leaf-out (naturally later than most fruit trees, helping it dodge late frosts).",
+            lookFor: ["Compact dormant buds on bare twigs", "Any crossing interior twigs to thin strictly while fully dormant (skip on newly transplanted trees)"],
+            attention: ["Fully hardy in Zone 8b—no winter protection needed", "CRITICAL: Only prune mulberries during full winter dormancy; cutting during active growth causes heavy milky latex bleeding"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Late Dormancy to Spring Leaf-Out & Fruit Set",
+            doingNow: "Your mulberry is likely among the last deciduous trees to wake up, then rapidly pushing leaves and tiny green mulberry clusters together.",
+            comesNext: "Late-spring to early-summer gradual berry ripening (May–June).",
+            lookFor: ["Budbreak and simultaneous tiny catkin/berry clusters", "Do not mistake late spring dormancy for winterkill—Gerardi wakes late"],
+            attention: ["Avoid pruning once sap rises and buds swell", "Maintain steady moisture in the raised bed"]
+          };
+          if (m >= 4 && m <= 6) return {
+            stage: "Extended Berry Ripening & Harvest",
+            doingNow: "Your dwarf mulberry is likely ripening glossy red-to-black berries gradually over several weeks.",
+            comesNext: "Mid-to-late summer foliage maintenance (July–September).",
+            lookFor: ["Berries turning fully glossy black (peak sweetness)", "Birds visiting the canopy and fallen berries near fences"],
+            attention: ["Clear fallen ripe berries within 24 hours to prevent vinyl fence staining and yellowjackets", "Do NOT summer prune mulberries"]
+          };
+          if (m >= 7 && m <= 8) return {
+            stage: "Late-Summer Canopy & Wood Hardening",
+            doingNow: "Your mulberry is likely maintaining its compact canopy and hardening current-season wood for winter.",
+            comesNext: "Autumn leaf drop and dormancy (October–November).",
+            lookFor: ["Healthy dark-green leaves vs. occasional spider mites in dry heat"],
+            attention: ["Stop nitrogen after mid-July", "Avoid any late-season pruning"]
+          };
+          return {
+            stage: "Autumn Leaf Drop & Dormancy",
+            doingNow: "Your mulberry is likely shedding leaves and entering deep winter dormancy.",
+            comesNext: "Full winter dormancy (December–February).",
+            lookFor: ["Bare dormant wood", "Good raised-bed drainage"],
+            attention: ["Hold any structural thinning until Jan–Feb while 100% dormant"]
+          };
+        }
+      },
+
+      jujube: {
+        label: "Deciduous Heat-Adapted Tree (Jujube)",
+        needsChill: true,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Full Winter Dormancy",
+            doingNow: "Your jujube is most likely completely dormant—its slender fruiting branchlets drop whole in autumn, leaving knobby permanent spurs on bare wood.",
+            comesNext: "Very late spring leaf-out (often April in Conway, dodging almost all late frosts).",
+            lookFor: ["Permanent knobby woody spurs (do not mistake these for dead wood)", "Good winter drainage in the raised bed"],
+            attention: ["Fully hardy in Zone 8b—no freeze protection needed", "Avoid soggy winter roots and skip fertilizer while dormant"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Late Dormancy to Late-Spring Budbreak",
+            doingNow: "Your jujube is likely still dormant early in spring and waking up late with slender green fruiting branchlets.",
+            comesNext: "Tiny fragrant late-spring/early-summer blooms and fruit set (May–June).",
+            lookFor: ["Bright green feathery branchlets sprouting from knobby spurs", "Any thorny basal root suckers emerging around the base"],
+            attention: ["Be patient—late leaf-out is completely normal for jujubes", "Keep nitrogen light; excess nitrogen causes fruit drop"]
+          };
+          if (m >= 4 && m <= 8) return {
+            stage: "Heat-Loving Growth, Bloom & Fruit Ripening",
+            doingNow: "Your jujube is likely thriving in Conway's summer heat, blooming with tiny insect-pollinated flowers and sizing crisp fruit.",
+            comesNext: "Late-summer/early-fall mahogany ripening and autumn branchlet drop (August–October).",
+            lookFor: ["Small bees, flies, and ants visiting tiny yellow-green blooms", "Green apple-like fruit turning mottled reddish-brown on the tree", "Fruit cracking after heavy downpours"],
+            attention: ["Let fruit turn mottled or solid mahogany-brown on the tree for peak sweetness", "Snip thorny basal suckers cleanly at soil level"]
+          };
+          return {
+            stage: "Autumn Branchlet Drop & Dormancy",
+            doingNow: "Your jujube is likely yellowing and dropping its slender green fruiting branchlets whole as it enters dormancy.",
+            comesNext: "Full winter dormancy (December–February).",
+            lookFor: ["Normal whole-branchlet drop (not a sign of disease)", "Clean raised-bed surface"],
+            attention: ["Hold pruning and fertilizing until late winter"]
+          };
+        }
+      },
+
+      pomegranate: {
+        label: "Deciduous Subtropical Shrub/Tree (Pomegranate)",
+        needsChill: true,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Late-Entering Winter Dormancy",
+            doingNow: "Your pomegranate is likely transitioning into or resting in winter dormancy; in mild coastal Decembers, pomegranates often hold some leaves later than peaches or figs.",
+            comesNext: "Late-spring leaf-out and prolonged orange-red blooming (April–June).",
+            lookFor: ["Gradual completion of leaf drop", "Any unhardened autumn tips vulnerable to hard freezes (<24°F)", "Well-drained mound soil"],
+            attention: ["If young tips aren't fully dormant before a hard freeze (<24°F), light frost cloth helps protect tender wood", "Avoid winter fertilizing"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Spring Budbreak & Shoot Growth",
+            doingNow: "Your pomegranate is likely waking up with reddish-green new leaves and shoots emerging from 1-year-old wood.",
+            comesNext: "Prolonged late-spring/summer flowering (May–July).",
+            lookFor: ["Fresh coppery-green spring foliage", "Basal root suckers sprouting around the trunk"],
+            attention: ["Feed lightly—pomegranates are light feeders", "Remove unwanted basal suckers to direct vigor into chosen main trunks"]
+          };
+          if (m >= 4 && m <= 7) return {
+            stage: "Prolonged Bloom & Fruit Development",
+            doingNow: "Your pomegranate is likely producing showy blooms (visited by hummingbirds and bees) and sizing leathery fruit.",
+            comesNext: "Early-to-mid autumn ripening (September–October).",
+            lookFor: ["Bell-shaped fertile blooms vs. vase-shaped male blooms", "Leaf-footed bugs piercing fruit or fungal leaf spots in humid spells", "Steady moisture to prevent rind splitting"],
+            attention: ["Maintain even soil moisture—drought-then-flood swings cause fruit splitting", "Prioritize canopy airflow and sanitation; late sprays do not cure internal Alternaria heart rot"]
+          };
+          return {
+            stage: "Autumn Ripening & Hardening",
+            doingNow: "Your pomegranate is likely finishing fruit maturation (if bearing) and beginning to slow growth for winter.",
+            comesNext: "Gradual leaf drop and winter dormancy (November–January).",
+            lookFor: ["Full color and slight flattening of fruit sides when ripe", "Any split fruit or mummies"],
+            attention: ["Clear split or fallen fruit within 24 hours", "Stop nitrogen so autumn wood hardens before winter freezes"]
+          };
+        }
+      },
+
+      goumi: {
+        label: "Nitrogen-Fixing Shrub (Goumi / Elaeagnus)",
+        needsChill: true,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Cold-Hardy Winter Dormancy",
+            doingNow: "Your goumi shrubs are most likely resting comfortably in winter dormancy—they are very cold-hardy in Conway and need no freeze protection.",
+            comesNext: "Early-spring fragrant cream-yellow blossoms (March–April).",
+            lookFor: ["Dense lateral fruiting twigs along 1-year-old wood", "Mound width and mulch coverage (widening narrow flower-bed mounds helps lateral roots)"],
+            attention: ["Remember: skip granular fertilizer year-round—goumis fix their own nitrogen via Frankia root nodules", "Keep pine-bark or pine-straw mulch topped up"]
+          };
+          if (m === 2 || m === 3) return {
+            stage: "Fragrant Spring Bloom & Bee Pollination",
+            doingNow: "Your goumis are likely leafing out and opening fragrant tubular spring flowers that draw bees for cross-pollination between Red Scarlett and Carmine.",
+            comesNext: "Late-spring to early-summer berry ripening (May–June).",
+            lookFor: ["Fragrant cream-yellow blooms and bee activity", "Small silvery-speckled green berries forming"],
+            attention: ["Skip granular nitrogen so root nodules stay active", "Avoid spraying insecticides during spring bloom"]
+          };
+          if (m >= 4 && m <= 6) return {
+            stage: "Berry Ripening & Harvest",
+            doingNow: "Your goumis are likely ripening speckled oblong berries; they must turn deep translucent red on the bush to lose astringency.",
+            comesNext: "Summer foliage maintenance and light post-harvest shaping (July–September).",
+            lookFor: ["Berries turning deep translucent red and softening slightly", "Birds stripping ripe berries quickly"],
+            attention: ["Harvest ripe berries promptly before birds clear the bushes", "Keep shrubs watered during hot dry spells, especially in narrow mounds"]
+          };
+          return {
+            stage: "Late-Season Rest & Dormancy Prep",
+            doingNow: "Your goumis are likely slowing down and preparing for winter dormancy.",
+            comesNext: "Full winter dormancy (December–February).",
+            lookFor: ["Natural leaf slowdown", "Good opportunity to widen flower-bed mounds before next spring"],
+            attention: ["Skip fertilizer; mulch with pine straw or coarse pine bark"]
+          };
+        }
+      },
+
+      opuntia: {
+        label: "Cold-Hardy CAM Cactus (Opuntia Prickly Pear)",
+        needsChill: false,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Dry Winter Cactus Dormancy",
+            doingNow: "Your prickly pear is likely resting in winter dormancy; pads may wrinkle or droop slightly in cold weather as the cactus concentrates sap to resist freezing.",
+            comesNext: "Spring pad plumping, new green pads, and late-spring blooms (April–June).",
+            lookFor: ["Firm pads (slight cold wrinkling is normal) vs. black/mushy wet rot spots", "Potting mix staying dry during winter rainstorms"],
+            attention: ["Shield the pot from cold winter rains—excess moisture, not cold, is the main winter hazard", "Skip watering and fertilizing in winter"]
+          };
+          if (m >= 2 && m <= 5) return {
+            stage: "Spring Pad Growth & Daytime Blooms",
+            doingNow: "Your prickly pear is likely plumping up, pushing new spring pads, and forming showy bee-pollinated flowers along pad margins.",
+            comesNext: "Summer fruit development (July–September).",
+            lookFor: ["Bright green new pads emerging", "Vibrant daytime flowers visited by native bees"],
+            attention: ["Keep in coarse, fast-draining soil and full sun", "Use tongs and thick gloves if handling—tiny barbed glochids lodge easily"]
+          };
+          return {
+            stage: "Late-Season Fruit & Dry Hardening",
+            doingNow: "Your prickly pear is likely ripening cactus fruit (if blooming) and slowing growth ahead of cooler weather.",
+            comesNext: "Dry winter dormancy (November–February).",
+            lookFor: ["Ripe cactus pears along pad edges", "Cochineal scale (white cottony specks)"],
+            attention: ["Taper off watering in autumn so pads enter winter dry and rot-resistant"]
+          };
+        }
+      },
+
+      plum: {
+        label: "Deciduous Stone Fruit (Plum)",
+        needsChill: true,
+        getPhase(m) {
+          if (m === 11 || m === 0) return {
+            stage: "Winter Dormancy & Chill Accumulation",
+            doingNow: "Your plum tree is most likely dormant and accumulating winter chill hours.",
+            comesNext: "Early-spring bud swell and bloom (February–March).",
+            lookFor: ["Tight dormant buds", "Good root-zone drainage"],
+            attention: ["Hold nitrogen and watch late-winter freeze risk once buds swell"]
+          };
+          if (m === 1 || m === 2) return {
+            stage: "Bud Swell & Early Bloom",
+            doingNow: "Your plum tree is likely swelling buds or blooming early in spring.",
+            comesNext: "Fruit set and spring shoot growth (March–April).",
+            lookFor: ["Open blossoms and bee visitors", "Late frost forecasts"],
+            attention: ["Protect pollinators during bloom and monitor late freezes"]
+          };
+          if (m >= 3 && m <= 6) return {
+            stage: "Fruit Development & Harvest",
+            doingNow: "Your plum tree is likely sizing and ripening fruit during spring and early summer.",
+            comesNext: "Post-harvest canopy maintenance and bud set (July–September).",
+            lookFor: ["Developing fruit, plum curculio marks, and brown rot in humid weather"],
+            attention: ["Clear fallen fruit within 24 hours and thin heavy clusters"]
+          };
+          return {
+            stage: "Post-Harvest Hardening & Dormancy",
+            doingNow: "Your plum tree is likely slowing growth and preparing for winter dormancy.",
+            comesNext: "Full winter dormancy (December–January).",
+            lookFor: ["Natural leaf drop", "Any leftover mummies"],
+            attention: ["Stop nitrogen after mid-summer and clean up fallen fruit/leaves"]
+          };
+        }
+      },
+
+      generic_fruit: {
+        label: "Orchard Plant (Species-Level General)",
+        needsChill: false,
+        getPhase(m) {
+          if (m === 11 || m === 0 || m === 1) return {
+            stage: "Winter Slowdown / Rest",
+            doingNow: "This plant is likely in winter dormancy or slowed cool-season growth.",
+            comesNext: "Spring wake-up and new shoot emergence (March–April).",
+            lookFor: ["General bud/leaf condition", "Cold stress after freezes", "Soil drainage"],
+            attention: ["Avoid stimulating tender winter growth", "Check soil moisture before watering"]
+          };
+          if (m >= 2 && m <= 4) return {
+            stage: "Spring Growth & Flowering",
+            doingNow: "This plant is likely resuming active spring growth and seasonal flowering.",
+            comesNext: "Summer canopy and fruit development (May–August).",
+            lookFor: ["New shoots, flower buds, and early pest activity"],
+            attention: ["Maintain steady moisture as temperatures rise"]
+          };
+          if (m >= 5 && m <= 8) return {
+            stage: "Summer Growth & Fruiting",
+            doingNow: "This plant is likely in active warm-season growth or fruit development.",
+            comesNext: "Autumn ripening and seasonal slowdown (September–November).",
+            lookFor: ["Heat stress, moisture needs, and fruit development"],
+            attention: ["Water consistently during heat waves and monitor humid-weather pests"]
+          };
+          return {
+            stage: "Autumn Slowdown",
+            doingNow: "This plant is likely slowing down and hardening tissue ahead of winter.",
+            comesNext: "Winter rest (December–February).",
+            lookFor: ["Natural leaf slowdown and cold readiness"],
+            attention: ["Hold nitrogen in late fall and prepare for winter temperatures"]
+          };
+        }
+      }
+    };
+
+    // Cultivar-specific refinements for known varieties in Conway Orchard.
+    const SEASONAL_CULTIVAR_OVERRIDES = {
+      "mandarin-miho-mound-01": {
+        cultivarNote: "Miho is an early-ripening satsuma (typically October in coastal SC) planted on a warm SW house-wall mound, though roof-eave runoff can saturate the base during downpours.",
+        extraAttention: (m) => (m === 11 || m <= 1) ? "Watch heavy roof-eave runoff pooling at the SW-wall mound base during winter storms." : null
+      },
+      "mandarin-browns-select-mound-01": {
+        cultivarNote: "Brown's Select is a mid-season satsuma (typically Oct–Nov) on your SW house-wall mound, benefiting from radiant wall heat but exposed to roof-eave runoff.",
+        extraAttention: (m) => (m === 11 || m <= 1) ? "Monitor SW-wall roof-eave runoff and have frost cloth/C9 lights ready below 27°F/23°F." : null
+      },
+      "satsuma-browns-select-pot-01": {
+        cultivarNote: "This young 3-gal Brown's Select whip is overwintering in the garage, so its environment is buffered from outdoor freezes but dries faster when outdoors.",
+        extraAttention: () => null
+      },
+      "satsuma-bumper-01": {
+        cultivarNote: "Bumper Satsuma is in a 15-gal fabric grow bag that dries faster than plastic pots and had a weak 2026 spring flush; roll into the garage below 32°F.",
+        extraAttention: (m) => (m === 2 || m === 3) ? "Watch closely for a stronger, fuller spring flush after last year's stalled growth." : null
+      },
+      "peach-june-gold-01": {
+        cultivarNote: "June Gold needs ~650 chill hours (close to Conway's ~550–650 average) and ripens early (late May–June); growing in a 20-gal pot makes its root zone more exposed to deep freezes (<22°F).",
+        extraAttention: (m) => (m === 11 || m <= 1) ? "Wrap the 20-gal pot or tuck under the porch if forecast drops below 22°F to shield container roots." : null
+      },
+      "peach-harvester-01": {
+        cultivarNote: "Harvester needs ~700–750 chill hours—right at or slightly above Conway's average—so mild winters can delay or scatter spring budbreak.",
+        extraAttention: (m) => (m === 1 || m === 2) ? "Watch for uneven budbreak if winter chill hours ran on the mild side." : null
+      },
+      "persimmon-saijo-01": {
+        cultivarNote: "Saijo is an astringent Japanese persimmon planted Oct 2026 in a deep 3×3×1 bed; fruit (once mature) must soften fully before eating, and young trees drop fruit easily if overfed nitrogen.",
+        extraAttention: () => null
+      },
+      "blueberry-legacy-mound-01": {
+        cultivarNote: "Legacy is a vigorous southern-adapted highbush that often stays semi-evergreen in Zone 8b and can push stray December blooms during mild coastal spells.",
+        extraAttention: () => null
+      },
+      "blueberry-raised-bed-01": {
+        cultivarNote: "Legacy and Sweetheart share the 4×2 raised bed for cross-pollination; both can push stray winter blooms in warm Conway Decembers.",
+        extraAttention: () => null
+      },
+      "guava-barbie-pink-01": {
+        cultivarNote: "Barbie Pink is a true tropical guava (15-gal pot in garage) that recently dropped ~90% of its leaves while keeping green cambium—keeping roots barely damp is critical until spring warmth returns.",
+        extraAttention: () => null
+      },
+      "feijoa-pineapple-guava-01": {
+        cultivarNote: "Waingaro, Takaka, and Coolidge (ID tentative) were transplanted in Oct 2026; Waingaro and Takaka rely heavily on cross-pollination by birds and large bees.",
+        extraAttention: () => null
+      },
+      "dragon-fruit-collection-01": {
+        cultivarNote: "Your 5 cuttings (American Beauty ×2, Sugar Dragon, Townsend Pink, Delight) are overwintering in the garage under low light; Sugar Dragon serves as a universal pollen donor for summer night blooms.",
+        extraAttention: () => null
+      },
+      "loquat-gold-nugget-01": {
+        cultivarNote: "Gold Nugget Loquat is currently in delicate recovery after heavy aphid damage and double transplanting in Dec 2026—protecting every new leaf is the top priority over fruiting.",
+        extraAttention: () => null
+      },
+      "mandarin-changsha-mound-01": {
+        cultivarNote: "Changsha (ID tentative) underwent an emergency late-Nov 2026 mound transplant, so root re-establishment and gentle freeze buffering matter most this winter.",
+        extraAttention: () => null
+      }
+    };
+
+    function parsePlantAgeContext(tree) {
+      const insts = tree.orchardInstances || [];
+      if (!insts.length) return { summary: "Planting date not recorded", isYoung: false, isGarage: false, isTentative: false };
+      const allText = insts.map(i => `${i.placement || ""} ${i.acquired || ""} ${i.statusDec2026 || ""} ${i.label || ""}`).join(" ");
+      const isGarage = /garage|indoors|living room|window/i.test(allText);
+      const isTentative = /tentative|unsure/i.test(`${tree.commonName || ""} ${allText}`);
+      const isYoung = /2026|1-gal|cutting|plug|emergency transplant/i.test(allText);
+      const firstAcq = insts[0].acquired || "Date not recorded";
+      return {
+        summary: firstAcq,
+        isYoung,
+        isGarage,
+        isTentative
+      };
+    }
+
+    function analyzeRecentJournal(tree, now) {
+      const logs = Array.isArray(tree.logs) ? tree.logs : [];
+      if (!logs.length) {
+        return {
+          latestRelevant: null,
+          daysSinceLatest: null,
+          signals: {}
+        };
+      }
+
+      const latest = logs[0];
+      let daysSince = null;
+      if (latest.date && /^\d{4}-\d{2}-\d{2}$/.test(latest.date)) {
+        const [y, m, d] = latest.date.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        daysSince = Math.max(0, Math.round((now - dt) / (1000 * 60 * 60 * 24)));
+      }
+
+      const signals = {
+        flowering: null,
+        fruitSet: null,
+        fruitRipening: null,
+        harvested: null,
+        freezeDamage: null,
+        vigorousGrowth: null,
+        pests: null,
+        leafDrop: null,
+        disease: null
+      };
+
+      // Inspect recent entries (within ~60 days, or up to latest 5 dated entries)
+      logs.slice(0, 6).forEach(entry => {
+        let ageDays = null;
+        if (entry.date && /^\d{4}-\d{2}-\d{2}$/.test(entry.date)) {
+          const [y, m, d] = entry.date.split("-").map(Number);
+          ageDays = Math.round((now - new Date(y, m - 1, d)) / (1000 * 60 * 60 * 24));
+        }
+        if (ageDays !== null && ageDays > 65) return;
+
+        const blob = [
+          entry.note || "",
+          ...(entry.selections || []),
+          ...(entry.pestDetails || []),
+          ...(entry.damageDetails || [])
+        ].join(" ").toLowerCase();
+
+        if (!signals.flowering && /flower|bloom/.test(blob)) signals.flowering = entry;
+        if (!signals.fruitSet && /fruit set|fruit developing/.test(blob)) signals.fruitSet = entry;
+        if (!signals.fruitRipening && /fruit ripening/.test(blob)) signals.fruitRipening = entry;
+        if (!signals.harvested && /harvested/.test(blob)) signals.harvested = entry;
+        if (!signals.freezeDamage && /freeze damage|cold damage|frost/.test(blob)) signals.freezeDamage = entry;
+        if (!signals.vigorousGrowth && /new growth|vigorous growth/.test(blob)) signals.vigorousGrowth = entry;
+        if (!signals.pests && /pest detected|aphid|spider mite|scale|leaf miner|whitefl|caterpillar|beetle|stinkbug|curculio/.test(blob)) signals.pests = entry;
+        if (!signals.leafDrop && /leaf drop|yellowing leaves/.test(blob)) signals.leafDrop = entry;
+        if (!signals.disease && /suspected disease|root problem|\brot\b/.test(blob)) signals.disease = entry;
+      });
+
+      return {
+        latestRelevant: latest,
+        daysSinceLatest: daysSince,
+        signals
+      };
+    }
+
+    function evaluateSeasonalIntelligence(tree, dateOverride = null) {
+      const now = dateOverride || new Date();
+      const monthIdx = now.getMonth();
+      const climate = CONWAY_CLIMATE_BASELINE[monthIdx];
+      const weather = getSeasonalWeatherContext();
+
+      const speciesKey = resolveSpeciesKey(tree);
+      const speciesRule = SEASONAL_SPECIES_RULES[speciesKey] || SEASONAL_SPECIES_RULES.generic_fruit;
+      const cultivarOverride = SEASONAL_CULTIVAR_OVERRIDES[tree.id] || null;
+      const specificity = cultivarOverride
+        ? "Cultivar-specific"
+        : (speciesKey !== "generic_fruit" ? "Species-level" : "General orchard");
+
+      const ageCtx = parsePlantAgeContext(tree);
+      const isContainer = tree.category === "Container";
+      const ctx = {
+        isContainer,
+        isGarage: ageCtx.isGarage,
+        isYoung: ageCtx.isYoung,
+        category: tree.category
+      };
+
+      const base = speciesRule.getPhase(monthIdx, ctx);
+      const journal = analyzeRecentJournal(tree, now);
+
+      let doingNow = base.doingNow;
+      let comesNext = base.comesNext;
+      const lookFor = [...base.lookFor];
+      const attention = [...base.attention];
+
+      if (cultivarOverride?.extraAttention) {
+        const extra = cultivarOverride.extraAttention(monthIdx);
+        if (extra && !attention.includes(extra)) attention.unshift(extra);
+      }
+
+      // Connect journal observations to refine estimates without erasing the broader seasonal cycle
+      const sig = journal.signals;
+      const obsNotes = [];
+
+      if (sig.fruitSet) {
+        const dt = formatEntryTimestamp(sig.fruitSet.date, "");
+        obsNotes.push(`Fruit set/development was recorded on ${dt}.`);
+        comesNext = "Continued fruit development, thinning if crowded, and maturation toward harvest (fruit set was already observed).";
+      } else if (sig.flowering) {
+        const dt = formatEntryTimestamp(sig.flowering.date, "");
+        obsNotes.push(`Flowering was recorded on ${dt}.`);
+        comesNext = "Pollination, petal fall, and potential fruit set (flowering has already started based on your observation).";
+        if (monthIdx === 11 || monthIdx <= 1) {
+          attention.unshift("Because flowering was observed during winter, monitor cold nights closely—open blooms are far more freeze-sensitive than dormant wood.");
+        }
+      }
+
+      if (sig.freezeDamage) {
+        const dt = formatEntryTimestamp(sig.freezeDamage.date, "");
+        obsNotes.push(`Cold/freeze damage was recorded on ${dt}.`);
+        attention.unshift("Because cold/freeze damage was logged, avoid rushing to prune damaged wood until warm spring growth clearly shows where live green tissue begins.");
+      }
+
+      if (sig.vigorousGrowth) {
+        const dt = formatEntryTimestamp(sig.vigorousGrowth.date, "");
+        obsNotes.push(`New/vigorous growth was recorded on ${dt}.`);
+        if (monthIdx === 11 || monthIdx <= 1) {
+          attention.unshift("Fresh winter growth is much more tender to freezes than hardened wood—protect closely if cold weather approaches.");
+        }
+      }
+
+      if (sig.pests) {
+        const dt = formatEntryTimestamp(sig.pests.date, "");
+        obsNotes.push(`Pest activity was recorded on ${dt}.`);
+        attention.unshift("Follow up on the recent pest observation—inspect leaf undersides and tender tips before deciding on any targeted treatment.");
+      }
+
+      if (sig.disease) {
+        const dt = formatEntryTimestamp(sig.disease.date, "");
+        obsNotes.push(`A health/rot concern was recorded on ${dt}.`);
+        attention.unshift("Monitor the recently logged health/rot concern closely and verify drainage and airflow before watering.");
+      }
+
+      // Build explicit NEEDS VERIFICATION items (never claim unverified health or exact local temps)
+      const needsVerification = [];
+      if (!journal.latestRelevant) {
+        needsVerification.push("No journal observations have been recorded for this tree yet—current leaf, bud, and canopy condition has not been verified.");
+      } else if (journal.daysSinceLatest !== null && journal.daysSinceLatest > 21) {
+        needsVerification.push(`Latest journal entry was ${journal.daysSinceLatest} days ago (${formatEntryTimestamp(journal.latestRelevant.date, "")})—current condition has not been verified recently.`);
+      }
+      if (!weather.available) {
+        needsVerification.push(
+          speciesRule.needsChill
+            ? "Live local weather and exact accumulated chill hours at this tree's spot are not connected yet (using Conway seasonal averages)."
+            : "Actual recent temperatures and microclimate conditions at this tree's exact spot are not measured yet (live weather is not connected)."
+        );
+      }
+      if (ageCtx.isTentative) {
+        needsVerification.push("Cultivar identity is marked tentative in your records, so exact cultivar timing may differ slightly.");
+      }
+
+      // Calibrated Confidence Indicator (no arbitrary percentages)
+      let confidence = "Moderate";
+      let confidenceCls = "si-conf-mod";
+      if (ageCtx.isTentative || speciesKey === "generic_fruit" || (tree.id === "loquat-gold-nugget-01")) {
+        confidence = "Low";
+        confidenceCls = "si-conf-low";
+      } else if (cultivarOverride && journal.latestRelevant && (journal.daysSinceLatest === null || journal.daysSinceLatest <= 21) && weather.available) {
+        confidence = "High";
+        confidenceCls = "si-conf-high";
+      } else if (cultivarOverride && (journal.latestRelevant && journal.daysSinceLatest !== null && journal.daysSinceLatest <= 21)) {
+        confidence = "High";
+        confidenceCls = "si-conf-high";
+      } else {
+        confidence = "Moderate";
+        confidenceCls = "si-conf-mod";
+      }
+
+      const basisParts = [
+        `Based on ${specificity.toLowerCase()} seasonal behavior for ${speciesRule.label}, the current date (${MONTH_NAMES[monthIdx]} — ${climate.season} in Conway, SC, typical avg ${climate.avgLow}°F–${climate.avgHigh}°F), and ${isContainer ? (ageCtx.isGarage ? "container / indoor-garage overwintering" : "container growing") : `${tree.category.toLowerCase()} in-ground`} conditions.`,
+        cultivarOverride ? cultivarOverride.cultivarNote : `Using species-level rules for ${speciesRule.label} (no custom cultivar override yet).`,
+        `Planting / age context: ${ageCtx.summary}.`,
+        weather.available ? "Incorporates live local weather data." : "Live weather integration is not yet active, so climate context reflects Conway historical seasonal patterns rather than exact current yard temperatures."
+      ];
+
+      return {
+        stage: base.stage,
+        specificity,
+        confidence,
+        confidenceCls,
+        doingNow,
+        comesNext,
+        lookFor,
+        attention,
+        observedLatest: journal.latestRelevant,
+        observedAdjustments: obsNotes,
+        needsVerification,
+        basisText: basisParts.join(" ")
+      };
+    }
+
+    function renderSeasonalIntelligenceCard(tree) {
+      const si = evaluateSeasonalIntelligence(tree);
+      const obsHtml = si.observedLatest
+        ? `<div class="si-block si-observed-block">
+             <div class="si-block-head">
+               <span class="si-block-title">Latest Recorded Observation</span>
+               <span class="si-ep-tag si-ep-observed">Observed</span>
+             </div>
+             <p class="si-text">
+               <strong>${escapeHtml(formatEntryTimestamp(si.observedLatest.date, si.observedLatest.time))}:</strong>
+               ${escapeHtml(si.observedLatest.note)}
+             </p>
+             ${si.observedAdjustments.length > 0
+               ? `<p class="si-text" style="margin-top:5px;font-size:0.8rem;color:#166534;">↳ ${escapeHtml(si.observedAdjustments.join(" "))}</p>`
+               : ""
+             }
+           </div>`
+        : "";
+
+      return `
+        <div class="si-card" aria-label="Seasonal Intelligence">
+          <div class="si-header">
+            <div>
+              <div class="si-kicker">🌿 Seasonal Intelligence • ${escapeHtml(si.specificity)}</div>
+              <div class="si-stage">${escapeHtml(si.stage)}</div>
+            </div>
+            <span class="si-conf ${si.confidenceCls}">${escapeHtml(si.confidence)} confidence</span>
+          </div>
+
+          <div class="si-block">
+            <div class="si-block-head">
+              <span class="si-block-title">What your tree is most likely doing now</span>
+              <span class="si-ep-tag si-ep-expected">Expected</span>
+            </div>
+            <p class="si-text">${escapeHtml(si.doingNow)}</p>
+          </div>
+
+          ${obsHtml}
+
+          <div class="si-block">
+            <div class="si-block-head">
+              <span class="si-block-title">What comes next</span>
+              <span class="si-ep-tag si-ep-expected">Expected</span>
+            </div>
+            <p class="si-text">${escapeHtml(si.comesNext)}</p>
+          </div>
+
+          <div class="si-grid-2">
+            <div class="si-block">
+              <div class="si-block-head">
+                <span class="si-block-title">👀 What to look for</span>
+              </div>
+              <ul class="si-list">
+                ${si.lookFor.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+              </ul>
+            </div>
+
+            <div class="si-block">
+              <div class="si-block-head">
+                <span class="si-block-title">🧭 Recommended attention</span>
+              </div>
+              <ul class="si-list">
+                ${si.attention.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+              </ul>
+            </div>
+          </div>
+
+          ${si.needsVerification.length > 0 ? `
+          <div class="si-block si-verify-block">
+            <div class="si-block-head">
+              <span class="si-block-title">Not yet verified</span>
+              <span class="si-ep-tag si-ep-verify">Needs Verification</span>
+            </div>
+            <ul class="si-list">
+              ${si.needsVerification.map(item => `<li>${escapeHtml(item)}</li>`).join("")}
+            </ul>
+          </div>` : ""}
+
+          <details class="si-basis">
+            <summary>
+              <span>ℹ️ Prediction basis &amp; how this estimate was made</span>
+              <span class="chev">▸</span>
+            </summary>
+            <div class="si-basis-body">${escapeHtml(si.basisText)}</div>
+          </details>
+        </div>
+      `;
     }
 
     // Request persistent browser storage where the browser supports it.
