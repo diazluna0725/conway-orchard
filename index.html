@@ -2360,20 +2360,70 @@
       if (backdrop) backdrop.classList.remove("open");
     }
 
+    function migrateStatusDec2026ToLogs(data) {
+      if (!Array.isArray(data)) return false;
+      let changed = false;
+      data.forEach(tree => {
+        if (!Array.isArray(tree.logs)) tree.logs = [];
+        const insts = Array.isArray(tree.orchardInstances) ? tree.orchardInstances : [];
+        let treeAdded = false;
+        insts.forEach((inst, idx) => {
+          if (inst && typeof inst.statusDec2026 === "string") {
+            const statusText = inst.statusDec2026.trim();
+            if (statusText) {
+              const slug = (inst.label || `${tree.id}-${idx}`).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+              const legacyId = `legacy-dec2026-${slug}`;
+              const alreadyExists = tree.logs.some(l =>
+                l.id === legacyId ||
+                ((l.note || "").trim() === statusText && (l.date || "").startsWith("2026-12"))
+              );
+              if (!alreadyExists) {
+                tree.logs.push({
+                  id: legacyId,
+                  date: "2026-12-01",
+                  entryType: "observation",
+                  tree: inst.label || tree.commonName,
+                  note: statusText
+                });
+                treeAdded = true;
+              }
+            }
+            delete inst.statusDec2026;
+            changed = true;
+          }
+        });
+        if (treeAdded) {
+          tree.logs.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        }
+      });
+      return changed;
+    }
+
     function loadData() {
+      let fromStorage = false;
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
             orchardData = parsed;
-            return;
+            fromStorage = true;
           }
         }
       } catch (e) {
         console.warn("Could not read localStorage, using built-in data.", e);
       }
-      orchardData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      if (!fromStorage) {
+        orchardData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+      const migrated = migrateStatusDec2026ToLogs(orchardData);
+      if (migrated && fromStorage) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(orchardData));
+        } catch (e) {
+          console.warn("Could not persist migrated status logs:", e);
+        }
+      }
     }
 
     function saveData() {
@@ -2716,7 +2766,6 @@
           <p><strong>Sun:</strong> ${escapeHtml(inst.sunExposure)}</p>
           <p><strong>Source:</strong> ${escapeHtml(inst.source)} • <strong>Acquired:</strong> ${escapeHtml(inst.acquired)}</p>
           <p><strong>Fruited?</strong> ${inst.fruited ? "Yes" : "No"}</p>
-          <p><strong>Status (Dec 2026):</strong> ${escapeHtml(inst.statusDec2026)}</p>
         </div>
       `).join("");
 
@@ -3016,6 +3065,7 @@
           } else {
             throw new Error("Expected an orchard JSON backup.");
           }
+          migrateStatusDec2026ToLogs(orchardData);
           saveData();
           selectedId = orchardData[0]?.id || null;
           renderList();
@@ -4123,9 +4173,15 @@
 
       const flagged = [];
       orchardData.forEach(tree => {
-        const statuses = (tree.orchardInstances || []).map(i => i.statusDec2026 || "").join(" ");
+        const recentObsText = (tree.logs || [])
+          .filter(l => l.entryType !== "activity")
+          .slice(0, 3)
+          .map(l => `${l.note || ""} ${l.summary || ""} ${(l.selections || []).join(" ")}`)
+          .join(" ");
+        const legacyStatuses = (tree.orchardInstances || []).map(i => i.statusDec2026 || "").join(" ");
+        const combined = `${recentObsText} ${legacyStatuses}`;
         for (const r of rules) {
-          if (r.test.test(statuses)) {
+          if (r.test.test(combined)) {
             flagged.push({
               id: tree.id,
               name: tree.commonName,
@@ -5844,7 +5900,8 @@
     function parsePlantAgeContext(tree) {
       const insts = tree.orchardInstances || [];
       if (!insts.length) return { summary: "Planting date not recorded", isYoung: false, isGarage: false, isTentative: false };
-      const allText = insts.map(i => `${i.placement || ""} ${i.acquired || ""} ${i.statusDec2026 || ""} ${i.label || ""}`).join(" ");
+      const recentNotes = (tree.logs || []).slice(0, 3).map(l => `${l.note || ""} ${l.summary || ""}`).join(" ");
+      const allText = insts.map(i => `${i.placement || ""} ${i.acquired || ""} ${i.label || ""}`).join(" ") + " " + recentNotes;
       const isGarage = /garage|indoors|living room|window/i.test(allText);
       const isTentative = /tentative|unsure/i.test(`${tree.commonName || ""} ${allText}`);
       const isYoung = /2026|1-gal|cutting|plug|emergency transplant/i.test(allText);
