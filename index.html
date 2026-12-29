@@ -4451,41 +4451,46 @@
             ${(() => {
               const w = parseWeatherSummary(weatherState.data);
               if (w) {
-                const cond = decodeWmoCode(w.weatherCode);
                 const updatedLabel = weatherState.fetchedAt
                   ? new Date(weatherState.fetchedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
                   : "";
                 const statusTag = weatherState.status === "loading"
                   ? "Updating..."
-                  : (weatherState.status === "cached" ? `Cached · ${updatedLabel}` : `Live · ${updatedLabel}`);
+                  : (weatherState.status === "cached" ? `Cached · ${updatedLabel}` : `NWS · ${updatedLabel}`);
                 const stripHtml = w.forecastDays.slice(0, 5).map(d => {
-                  const dc = decodeWmoCode(d.code);
-                  const isCold = d.min <= 32;
+                  const isCold = d.min !== null && d.min <= 32;
+                  const hiStr = d.max !== null ? `${d.max}°` : "—";
+                  const loStr = d.min !== null ? `${d.min}°` : "—";
                   return `
                     <div style="flex:1;min-width:0;text-align:center;background:rgba(255,255,255,0.12);border-radius:9px;padding:5px 3px;">
                       <div style="font-size:0.68rem;opacity:0.88;font-weight:600;">${escapeHtml(formatShortDay(d.date))}</div>
-                      <div style="font-size:1rem;line-height:1.25;">${dc.icon}</div>
-                      <div style="font-size:0.72rem;font-weight:700;">${d.max}°<span style="opacity:0.75;font-weight:500;${isCold ? "color:#fde047;opacity:1;" : ""}">/${d.min}°</span></div>
+                      <div style="font-size:1rem;line-height:1.25;">${d.icon}</div>
+                      <div style="font-size:0.72rem;font-weight:700;">${hiStr}<span style="opacity:0.78;font-weight:500;${isCold ? "color:#fde047;opacity:1;" : ""}">/${loStr}</span></div>
                     </div>
                   `;
                 }).join("");
+                const hlParts = [];
+                if (w.todayHighF !== null) hlParts.push(`H ${w.todayHighF}°`);
+                if (w.todayLowF !== null) hlParts.push(`L ${w.todayLowF}°`);
+                if (w.humidity !== null) hlParts.push(`Humidity ${w.humidity}%`);
+                if (w.windMph) hlParts.push(`Wind ${w.windMph} mph`);
                 return `
-                  <div class="weather-box" style="flex-direction:column;align-items:stretch;gap:8px;" aria-label="Conway SC live weather">
+                  <div class="weather-box" style="flex-direction:column;align-items:stretch;gap:8px;" aria-label="Conway SC live NWS weather">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
                       <div class="weather-left">
-                        <span class="weather-icon" aria-hidden="true">${cond.icon}</span>
+                        <span class="weather-icon" aria-hidden="true">${w.conditionIcon}</span>
                         <div>
-                          <div class="weather-temp">${w.currentTempF}°F <span style="font-size:0.82rem;font-weight:500;opacity:0.9;">${escapeHtml(cond.label)}</span></div>
-                          <div class="weather-meta">Conway, SC • H ${w.todayHighF}° / L ${w.todayLowF}° • Humidity ${w.humidity}% • Wind ${w.windMph} mph</div>
+                          <div class="weather-temp">${w.currentTempF}°F <span style="font-size:0.82rem;font-weight:500;opacity:0.9;">${escapeHtml(w.conditionLabel)}</span></div>
+                          <div class="weather-meta">Conway, SC • ${escapeHtml(hlParts.join(" • "))}</div>
                         </div>
                       </div>
-                      <button type="button" class="weather-pill" style="cursor:pointer;border:1px solid rgba(255,255,255,0.28);color:#fff;" onclick="fetchConwayWeather(true)" title="Refresh Conway weather">↻ ${escapeHtml(statusTag)}</button>
+                      <button type="button" class="weather-pill" style="cursor:pointer;border:1px solid rgba(255,255,255,0.28);color:#fff;" onclick="fetchConwayWeather(true)" title="Refresh Conway NWS weather">↻ ${escapeHtml(statusTag)}</button>
                     </div>
                     <div style="display:flex;gap:5px;">${stripHtml}</div>
                   </div>
                 `;
               }
-              const loadingText = weatherState.status === "loading" ? "Loading Conway, SC forecast..." : "Offline — tap refresh when connected";
+              const loadingText = weatherState.status === "loading" ? "Loading Conway, SC NWS forecast..." : "Offline — tap refresh when connected";
               return `
                 <div class="weather-box" aria-label="Conway SC weather">
                   <div class="weather-left">
@@ -5165,10 +5170,11 @@
       { season: "Early Winter", avgLow: 37, avgHigh: 58, freezeRisk: "High", rain: "Moderate (~3–3.5 in)", note: "Dormancy deepens, though mild coastal spells can confuse low-chill plants." }
     ];
 
-    // --- LIVE WEATHER (Open-Meteo Free API — Conway, SC, no API key required) ---
-    const WEATHER_STORAGE_KEY = "conway_orchard_weather_v1";
+    // --- LIVE WEATHER (Official National Weather Service / NOAA — Conway, SC, free & no API key) ---
+    const WEATHER_STORAGE_KEY = "conway_orchard_nws_weather_v2";
     const WEATHER_TTL_MS = 30 * 60 * 1000; // 30 minutes
-    const CONWAY_COORDS = { lat: 33.8360, lon: -79.0478 };
+    const NWS_FORECAST_URL = "https://api.weather.gov/gridpoints/ILM/51,53/forecast";
+    const NWS_HOURLY_URL = "https://api.weather.gov/gridpoints/ILM/51,53/forecast/hourly";
     let weatherState = {
       status: "idle", // idle | loading | ready | cached | error
       data: null,
@@ -5177,21 +5183,16 @@
     };
     let userChangedFreezeSlider = false;
 
-    function decodeWmoCode(code) {
-      const c = Number(code);
-      if (c === 0) return { icon: "☀️", label: "Clear sky" };
-      if (c === 1) return { icon: "🌤️", label: "Mostly clear" };
-      if (c === 2) return { icon: "⛅", label: "Partly cloudy" };
-      if (c === 3) return { icon: "☁️", label: "Overcast" };
-      if (c === 45 || c === 48) return { icon: "🌫️", label: "Foggy" };
-      if (c >= 51 && c <= 57) return { icon: "🌦️", label: "Drizzle" };
-      if (c >= 61 && c <= 65) return { icon: "🌧️", label: "Rain" };
-      if (c >= 66 && c <= 67) return { icon: "🧊", label: "Freezing rain" };
-      if (c >= 71 && c <= 77) return { icon: "❄️", label: "Snow" };
-      if (c >= 80 && c <= 82) return { icon: "🌦️", label: "Rain showers" };
-      if (c >= 85 && c <= 86) return { icon: "🌨️", label: "Snow showers" };
-      if (c >= 95) return { icon: "⛈️", label: "Thunderstorm" };
-      return { icon: "🌤️", label: "Fair" };
+    function nwsConditionIcon(shortForecast, isDaytime = true) {
+      const s = (shortForecast || "").toLowerCase();
+      if (s.includes("thunder") || s.includes("t-storm")) return "⛈️";
+      if (s.includes("snow") || s.includes("sleet") || s.includes("freezing")) return "❄️";
+      if (s.includes("rain") || s.includes("shower") || s.includes("drizzle")) return "🌧️";
+      if (s.includes("fog") || s.includes("mist") || s.includes("haze")) return "🌫️";
+      if (s.includes("mostly cloudy") || s.includes("overcast")) return "☁️";
+      if (s.includes("partly") || s.includes("mostly sunny") || s.includes("mostly clear")) return isDaytime ? "⛅" : "🌙";
+      if (s.includes("sunny") || s.includes("clear")) return isDaytime ? "☀️" : "🌙";
+      return isDaytime ? "🌤️" : "🌙";
     }
 
     function loadCachedWeather() {
@@ -5211,55 +5212,72 @@
     }
 
     function parseWeatherSummary(raw) {
-      if (!raw || !raw.current || !raw.daily || !Array.isArray(raw.daily.time)) return null;
-      const cur = raw.current;
-      const d = raw.daily;
-      const todayIso = new Date().toISOString().slice(0, 10);
-      let todayIdx = d.time.findIndex(t => t >= todayIso);
-      if (todayIdx < 0) todayIdx = Math.max(0, d.time.length - 7);
+      if (!raw || !Array.isArray(raw.periods) || raw.periods.length === 0) return null;
+      const periods = raw.periods;
+      const curPeriod = (Array.isArray(raw.hourly) && raw.hourly[0]) || periods[0];
 
-      const pastSlice = [];
-      for (let i = Math.max(0, todayIdx - 3); i < todayIdx; i++) {
-        pastSlice.push({
-          date: d.time[i],
-          max: d.temperature_2m_max?.[i],
-          min: d.temperature_2m_min?.[i],
-          rain: d.precipitation_sum?.[i] || 0
-        });
-      }
+      // Group NWS 12-hour day/night periods into daily High/Low cards (in local Eastern date)
+      const byDate = new Map();
+      periods.forEach(p => {
+        const localDate = (p.startTime || "").slice(0, 10);
+        if (!localDate) return;
+        if (!byDate.has(localDate)) {
+          byDate.set(localDate, {
+            date: localDate,
+            label: p.name || "",
+            max: null,
+            min: null,
+            shortForecast: p.shortForecast || "",
+            isDaytime: !!p.isDaytime,
+            rainChance: p.probabilityOfPrecipitation?.value ?? 0
+          });
+        }
+        const entry = byDate.get(localDate);
+        if (p.isDaytime) {
+          entry.max = p.temperature;
+          entry.shortForecast = p.shortForecast || entry.shortForecast;
+          entry.isDaytime = true;
+          entry.label = p.name || entry.label;
+        } else {
+          entry.min = p.temperature;
+        }
+        const pop = p.probabilityOfPrecipitation?.value ?? 0;
+        if (pop > entry.rainChance) entry.rainChance = pop;
+      });
 
-      const forecastDays = [];
-      for (let i = todayIdx; i < Math.min(d.time.length, todayIdx + 7); i++) {
-        forecastDays.push({
-          date: d.time[i],
-          max: Math.round(d.temperature_2m_max?.[i] ?? 0),
-          min: Math.round(d.temperature_2m_min?.[i] ?? 0),
-          rain: Number((d.precipitation_sum?.[i] || 0).toFixed(2)),
-          code: d.weather_code?.[i] ?? 0
-        });
-      }
+      const forecastDays = Array.from(byDate.values()).slice(0, 7).map(d => ({
+        date: d.date,
+        max: d.max !== null ? Math.round(d.max) : null,
+        min: d.min !== null ? Math.round(d.min) : null,
+        shortForecast: d.shortForecast,
+        icon: nwsConditionIcon(d.shortForecast, d.isDaytime),
+        rainChance: d.rainChance
+      }));
 
-      const forecastLowDay = forecastDays.reduce((best, day) => (!best || day.min < best.min ? day : best), null);
-      const recentLow = pastSlice.length ? Math.round(Math.min(...pastSlice.map(x => x.min))) : null;
-      const recentHigh = pastSlice.length ? Math.round(Math.max(...pastSlice.map(x => x.max))) : null;
-      const recentRainIn = Number(pastSlice.reduce((sum, x) => sum + (x.rain || 0), 0).toFixed(2));
-      const forecastRainIn = Number(forecastDays.reduce((sum, x) => sum + (x.rain || 0), 0).toFixed(2));
+      // Find lowest overnight temperature across all NWS periods (next 7 days)
+      const nightPeriods = periods.filter(p => !p.isDaytime && typeof p.temperature === "number");
+      const lowestPeriod = nightPeriods.reduce((best, p) => (!best || p.temperature < best.temperature ? p : best), null);
+
+      const windMatch = String(curPeriod.windSpeed || "").match(/\d+/);
+      const todayDay = forecastDays[0] || {};
 
       return {
-        currentTempF: Math.round(cur.temperature_2m),
-        feelsLikeF: Math.round(cur.apparent_temperature ?? cur.temperature_2m),
-        humidity: Math.round(cur.relative_humidity_2m ?? 0),
-        windMph: Math.round(cur.wind_speed_10m ?? 0),
-        weatherCode: cur.weather_code ?? 0,
-        todayHighF: forecastDays[0]?.max ?? null,
-        todayLowF: forecastDays[0]?.min ?? null,
+        source: "NWS (NOAA)",
+        currentTempF: Math.round(curPeriod.temperature),
+        conditionLabel: curPeriod.shortForecast || "Fair",
+        conditionIcon: nwsConditionIcon(curPeriod.shortForecast, curPeriod.isDaytime !== false),
+        humidity: curPeriod.relativeHumidity?.value != null ? Math.round(curPeriod.relativeHumidity.value) : null,
+        windMph: windMatch ? Number(windMatch[0]) : 0,
+        todayHighF: todayDay.max,
+        todayLowF: todayDay.min,
         forecastDays,
-        forecastLowF: forecastLowDay ? forecastLowDay.min : null,
-        forecastLowDate: forecastLowDay ? forecastLowDay.date : null,
-        recentLowF: recentLow,
-        recentHighF: recentHigh,
-        recentRainIn,
-        forecastRainIn
+        forecastLowF: lowestPeriod ? Math.round(lowestPeriod.temperature) : null,
+        forecastLowDate: lowestPeriod ? (lowestPeriod.startTime || "").slice(0, 10) : null,
+        forecastLowName: lowestPeriod ? lowestPeriod.name : null,
+        recentLowF: null,
+        recentHighF: null,
+        recentRainIn: null,
+        forecastRainIn: null
       };
     }
 
@@ -5281,24 +5299,29 @@
       weatherState.errorMsg = "";
       if (currentView === "home") renderHomeView();
 
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${CONWAY_COORDS.lat}&longitude=${CONWAY_COORDS.lon}` +
-        `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m` +
-        `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum` +
-        `&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=America%2FNew_York&past_days=3&forecast_days=7`;
-
       try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        weatherState.data = json;
+        const [fRes, hRes] = await Promise.all([
+          fetch(NWS_FORECAST_URL, { headers: { Accept: "application/geo+json" } }),
+          fetch(NWS_HOURLY_URL, { headers: { Accept: "application/geo+json" } })
+        ]);
+        if (!fRes.ok) throw new Error(`NWS HTTP ${fRes.status}`);
+        const fJson = await fRes.json();
+        const hJson = hRes.ok ? await hRes.json() : null;
+        const payload = {
+          periods: fJson?.properties?.periods || [],
+          hourly: hJson?.properties?.periods?.slice(0, 12) || []
+        };
+        if (!payload.periods.length) throw new Error("No NWS forecast periods");
+
+        weatherState.data = payload;
         weatherState.fetchedAt = Date.now();
         weatherState.status = "ready";
         try {
-          localStorage.setItem(WEATHER_STORAGE_KEY, JSON.stringify({ data: json, fetchedAt: weatherState.fetchedAt }));
+          localStorage.setItem(WEATHER_STORAGE_KEY, JSON.stringify({ data: payload, fetchedAt: weatherState.fetchedAt }));
         } catch (e) { /* ignore quota */ }
         applyWeatherToFreezeDefault();
       } catch (err) {
-        console.warn("Weather fetch failed:", err);
+        console.warn("NWS weather fetch failed:", err);
         weatherState.status = weatherState.data ? "cached" : "error";
         weatherState.errorMsg = "Offline or unreachable";
       }
@@ -5312,8 +5335,9 @@
       if (!isoDate) return "";
       const [y, m, d] = isoDate.split("-").map(Number);
       const dt = new Date(y, m - 1, d);
-      const todayIso = new Date().toISOString().slice(0, 10);
-      if (isoDate === todayIso) return "Today";
+      const now = new Date();
+      const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      if (isoDate === localToday) return "Today";
       return dt.toLocaleDateString("en-US", { weekday: "short" });
     }
 
