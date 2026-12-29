@@ -3838,10 +3838,24 @@
 
     let freezeWindMph = 5;
     let userChangedFreezeWind = false;
+    let selectedFreezeNightIdx = 0; // 0 = Tonight, 1 = next night, etc.; -1 = custom manual input
+
+    function selectFreezeNight(idx) {
+      const summary = parseWeatherSummary(weatherState.data);
+      const night = summary?.nightForecasts?.[idx];
+      if (!night) return;
+      selectedFreezeNightIdx = idx;
+      userChangedFreezeSlider = false;
+      userChangedFreezeWind = false;
+      freezeTemp = Math.max(15, Math.min(45, night.lowF));
+      freezeWindMph = night.windMph;
+      renderFreezeView();
+    }
 
     function setFreezeTemp(val) {
       const n = parseInt(val, 10);
       if (isNaN(n)) return;
+      selectedFreezeNightIdx = -1;
       userChangedFreezeSlider = true;
       freezeTemp = n;
       renderFreezeView();
@@ -3850,6 +3864,7 @@
     function setFreezeWind(mph) {
       const n = parseInt(mph, 10);
       if (isNaN(n)) return;
+      selectedFreezeNightIdx = -1;
       userChangedFreezeWind = true;
       freezeWindMph = n;
       renderFreezeView();
@@ -4111,12 +4126,35 @@
         </div>
       `;
 
+      const wSummary = parseWeatherSummary(weatherState.data);
+      const nights = wSummary?.nightForecasts || [];
+      const activeNight = selectedFreezeNightIdx >= 0 ? nights[selectedFreezeNightIdx] : null;
+      const nightLabel = activeNight ? activeNight.name : "Custom Check";
+
+      const nightPickerHtml = nights.length ? `
+        <div class="freeze-controls" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">
+          <span style="font-weight:700;font-size:0.86rem;">📅 Select Night (NWS):</span>
+          ${nights.map((n, idx) => {
+            const isSel = idx === selectedFreezeNightIdx;
+            const isFreeze = n.lowF <= 32;
+            const bg = isSel
+              ? (isFreeze ? "background:#b91c1c;color:#fff;border-color:#b91c1c;" : "background:var(--primary);color:#fff;border-color:var(--primary);")
+              : (isFreeze ? "background:#fef2f2;color:#991b1b;border-color:#fecaca;" : "");
+            return `<button class="preset-btn" style="${bg}" onclick="selectFreezeNight(${idx})">${escapeHtml(n.name)} · ${n.lowF}°F</button>`;
+          }).join("")}
+        </div>
+      ` : "";
+
       container.innerHTML = `
         <div class="card">
-          <h2 style="margin:0 0 4px;">❄️ Freeze-Alert Threshold Filter</h2>
+          <h2 style="margin:0 0 4px;">❄️ Freeze-Alert — ${escapeHtml(nightLabel)}</h2>
           <p style="margin:0;color:var(--muted);font-size:0.88rem;">
-            Automatically adjusts for <strong>plant age</strong>, <strong>pot vs. in-ground</strong>, <strong>recent journal stress</strong>, and <strong>wind speed</strong> (advective freezes need earlier protection).
+            ${activeNight
+              ? `Showing NWS forecast for <strong>${escapeHtml(activeNight.name)}</strong>: low <strong>${activeNight.lowF}°F</strong>, wind <strong>${escapeHtml(activeNight.windText)}</strong>. Automatically adjusts for plant age, pot vs. in-ground, journal stress, and wind.`
+              : `Custom check at <strong>${freezeTemp}°F</strong> (${escapeHtml(wind.label)}). Automatically adjusts for plant age, pot vs. in-ground, journal stress, and wind.`
+            }
           </p>
+          ${nightPickerHtml}
           <div class="freeze-controls">
             <label for="tempInput" style="font-weight:700;font-size:0.9rem;">Forecast Low (°F):</label>
             <input id="tempInput" type="number" class="temp-input" value="${freezeTemp}" onchange="setFreezeTemp(this.value)" oninput="if(this.value.length>=2) setFreezeTemp(this.value)" />
@@ -4139,12 +4177,12 @@
         </div>
 
         <div class="dash-grid">
-          ${renderBucket("🚨 Roll In / Move Tonight", "freeze-danger", rollNow, "No outdoor containers need moving at " + freezeTemp + "°F.", "roll")}
-          ${renderBucket("🔥 Cover + Add Lights Tonight", "freeze-lights", addLights, "No outdoor trees need added heat lights at " + freezeTemp + "°F.", "lights")}
+          ${renderBucket(`🚨 Roll In / Move (${nightLabel})`, "freeze-danger", rollNow, `No outdoor containers need moving for ${nightLabel} (${freezeTemp}°F).`, "roll")}
+          ${renderBucket(`🔥 Cover + Add Lights (${nightLabel})`, "freeze-lights", addLights, `No outdoor trees need added heat lights for ${nightLabel} (${freezeTemp}°F).`, "lights")}
         </div>
 
         <div class="dash-grid">
-          ${renderBucket("🧣 Cover Only (Frost Cloth)", "freeze-warn", coverOnly, "No outdoor trees are in the Cover-Only band at " + freezeTemp + "°F.", "cover")}
+          ${renderBucket(`🧣 Cover Only — Frost Cloth (${nightLabel})`, "freeze-warn", coverOnly, `No outdoor trees are in the Cover-Only band for ${nightLabel} (${freezeTemp}°F).`, "cover")}
           ${renderBucket("🏠 Already Indoors / Garage", "freeze-inside", alreadyIn, "None.", "garage")}
         </div>
 
@@ -4750,21 +4788,24 @@
           <!-- Freeze Alert Status -->
           ${(() => {
             const w = parseWeatherSummary(weatherState.data);
-            const forecastNote = (w && typeof w.forecastLowF === "number")
-              ? `7-day low: ${w.forecastLowF}°F (${formatShortDay(w.forecastLowDate)})`
+            const tonight = w?.tonightNight;
+            const headerNote = tonight
+              ? `${tonight.name}: ${tonight.lowF}°F · Wind ${tonight.windMph} mph`
               : `${freezeTemp}°F check`;
+            const hasColderUpcoming = w && tonight && typeof w.forecastLowF === "number" && w.forecastLowF < tonight.lowF && w.forecastLowF <= 32;
             return `
           <div class="freeze-status-card ${freezeLevelCls}" onclick="switchView('freeze')" role="button" tabindex="0">
             <div class="freeze-status-top">
-              <span class="freeze-status-title">❄️ Freeze Alert Status (${escapeHtml(forecastNote)})</span>
-              <span style="color:var(--primary);font-size:0.82rem;font-weight:700;">Check ›</span>
+              <span class="freeze-status-title">❄️ Freeze Alert (${escapeHtml(headerNote)})</span>
+              <span style="color:var(--primary);font-size:0.82rem;font-weight:700;">Plan ›</span>
             </div>
             <div class="freeze-stat-pills">
               ${rollCount > 0 ? `<span class="fstat-pill fstat-roll">🚨 ${rollCount} Roll In</span>` : ""}
               ${lightsCount > 0 ? `<span class="fstat-pill fstat-lights">🔥 ${lightsCount} Cover + Lights</span>` : ""}
               ${coverCount > 0 ? `<span class="fstat-pill fstat-cover">🧣 ${coverCount} Cover Only</span>` : ""}
-              ${(rollCount === 0 && lightsCount === 0 && coverCount === 0) ? `<span class="fstat-pill fstat-safe">✅ All Outdoor Trees Safe at ${freezeTemp}°F</span>` : ""}
+              ${(rollCount === 0 && lightsCount === 0 && coverCount === 0) ? `<span class="fstat-pill fstat-safe">✅ All Outdoor Trees Safe ${tonight ? escapeHtml(tonight.name) : `at ${freezeTemp}°F`}</span>` : ""}
             </div>
+            ${hasColderUpcoming ? `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed var(--border);font-size:0.78rem;color:#9a3412;font-weight:600;">⚠️ Upcoming Freeze: ${escapeHtml(w.forecastLowName || formatShortDay(w.forecastLowDate))} drops to ${w.forecastLowF}°F (Wind ${w.forecastLowWindMph} mph) — tap to plan</div>` : ""}
           </div>`;
           })()}
 
@@ -5490,9 +5531,22 @@
         rainChance: d.rainChance
       }));
 
-      // Find lowest overnight temperature across all NWS periods (next 7 days)
+      // Build per-night NWS forecast list (Tonight, Wed Night, Thu Night, etc.) with each night's exact low & wind
       const nightPeriods = periods.filter(p => !p.isDaytime && typeof p.temperature === "number");
+      const nightForecasts = nightPeriods.slice(0, 5).map(p => {
+        const wNums = String(p.windSpeed || "").match(/\d+/g);
+        const windMph = wNums ? Math.max(...wNums.map(Number)) : 0;
+        return {
+          name: p.name || "Night",
+          date: (p.startTime || "").slice(0, 10),
+          lowF: Math.round(p.temperature),
+          windMph,
+          windText: p.windSpeed || `${windMph} mph`,
+          shortForecast: p.shortForecast || ""
+        };
+      });
       const lowestPeriod = nightPeriods.reduce((best, p) => (!best || p.temperature < best.temperature ? p : best), null);
+      const tonightNight = nightForecasts[0] || null;
 
       const windMatch = String(curPeriod.windSpeed || "").match(/\d+/);
       const lowWindNums = String(lowestPeriod?.windSpeed || "").match(/\d+/g);
@@ -5509,6 +5563,8 @@
         todayHighF: todayDay.max,
         todayLowF: todayDay.min,
         forecastDays,
+        nightForecasts,
+        tonightNight,
         forecastLowF: lowestPeriod ? Math.round(lowestPeriod.temperature) : null,
         forecastLowDate: lowestPeriod ? (lowestPeriod.startTime || "").slice(0, 10) : null,
         forecastLowName: lowestPeriod ? lowestPeriod.name : null,
@@ -5523,12 +5579,14 @@
     function applyWeatherToFreezeDefault() {
       const summary = parseWeatherSummary(weatherState.data);
       if (!summary) return;
-      if (!userChangedFreezeSlider && typeof summary.forecastLowF === "number") {
-        // Clamp to the Freeze Alert slider range (15°F–42°F)
-        freezeTemp = Math.max(15, Math.min(42, summary.forecastLowF));
-      }
-      if (!userChangedFreezeWind && typeof summary.forecastLowWindMph === "number") {
-        freezeWindMph = summary.forecastLowWindMph;
+      const targetNight = summary.nightForecasts?.[selectedFreezeNightIdx] || summary.tonightNight;
+      if (targetNight) {
+        if (!userChangedFreezeSlider) {
+          freezeTemp = Math.max(15, Math.min(45, targetNight.lowF));
+        }
+        if (!userChangedFreezeWind) {
+          freezeWindMph = targetNight.windMph;
+        }
       }
     }
 

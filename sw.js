@@ -1,4 +1,4 @@
-const CACHE_NAME = "conway-orchard-shell-v6";
+const CACHE_NAME = "conway-orchard-shell-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
