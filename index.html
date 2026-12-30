@@ -5167,6 +5167,8 @@
         key: "growth",
         title: "🌱 Growth",
         options: [
+          "Dormant",
+          "Waking up",
           "New growth observed",
           "Vigorous growth",
           "Weak growth",
@@ -5192,7 +5194,8 @@
         options: [
           "Flower buds forming",
           "Flowering started",
-          "Full flowering",
+          "Full bloom",
+          "Petal drop",
           "Poor flowering",
           "Flower drop"
         ]
@@ -5202,6 +5205,7 @@
         title: "🍑 Fruit",
         options: [
           "Fruit set",
+          "Shuck split",
           "Fruit aborted",
           "Fruit thinning",
           "Fruit developing",
@@ -7025,7 +7029,12 @@
       }
 
       const signals = {
+        dormant: null,
+        wakingUp: null,
         flowering: null,
+        fullBloom: null,
+        petalDrop: null,
+        shuckSplit: null,
         fruitSet: null,
         fruitRipening: null,
         harvested: null,
@@ -7052,6 +7061,11 @@
           ...(entry.damageDetails || [])
         ].join(" ").toLowerCase();
 
+        if (!signals.dormant && /\bdormant\b/.test(blob) && !/not fully dormant|semi-dormant/.test(blob)) signals.dormant = entry;
+        if (!signals.wakingUp && /waking up|budbreak|bud swell/.test(blob)) signals.wakingUp = entry;
+        if (!signals.fullBloom && /full bloom|full flowering/.test(blob)) signals.fullBloom = entry;
+        if (!signals.petalDrop && /petal drop|petal fall/.test(blob)) signals.petalDrop = entry;
+        if (!signals.shuckSplit && /shuck split/.test(blob)) signals.shuckSplit = entry;
         if (!signals.flowering && /flower|bloom/.test(blob)) signals.flowering = entry;
         if (!signals.fruitSet && /fruit set|fruit developing/.test(blob)) signals.fruitSet = entry;
         if (!signals.fruitRipening && /fruit ripening/.test(blob)) signals.fruitRipening = entry;
@@ -7109,17 +7123,46 @@
       const sig = journal.signals;
       const obsNotes = [];
 
-      if (sig.fruitSet) {
+      if (sig.fruitRipening) {
+        const dt = formatEntryTimestamp(sig.fruitRipening.date, "");
+        obsNotes.push(`Fruit ripening was recorded on ${dt}.`);
+        comesNext = "Peak maturity and harvest — taste-test fruit and clear any fallen fruit within 24 hours to deter pests and rot.";
+        attention.unshift("Fruit ripening was observed: monitor daily for peak sweetness/color, watch for birds/stinkbugs, and avoid late heavy nitrogen.");
+      } else if (sig.shuckSplit) {
+        const dt = formatEntryTimestamp(sig.shuckSplit.date, "");
+        obsNotes.push(`Shuck split was recorded on ${dt}.`);
+        comesNext = "Rapid fruitlet sizing, hand-thinning crowded fruit, and fruit development toward harvest.";
+        attention.unshift("Shuck split observed: this is the key window for stone-fruit curculio/brown-rot protection (if using your spray plan) and preparing to hand-thin crowded fruitlets.");
+      } else if (sig.fruitSet) {
         const dt = formatEntryTimestamp(sig.fruitSet.date, "");
         obsNotes.push(`Fruit set/development was recorded on ${dt}.`);
         comesNext = "Continued fruit development, thinning if crowded, and maturation toward harvest (fruit set was already observed).";
+      } else if (sig.petalDrop) {
+        const dt = formatEntryTimestamp(sig.petalDrop.date, "");
+        obsNotes.push(`Petal drop was recorded on ${dt}.`);
+        comesNext = "Shuck split and early fruitlet set (bloom is finishing based on your observation).";
+        attention.unshift("Petal drop observed: bees are finishing pollination—this is the petal-fall monitoring/spray window for stone fruit and pears if needed.");
+      } else if (sig.fullBloom) {
+        const dt = formatEntryTimestamp(sig.fullBloom.date, "");
+        obsNotes.push(`Full bloom was recorded on ${dt}.`);
+        comesNext = "Pollination, petal drop, and early fruit set.";
+        attention.unshift("Full bloom observed: avoid any insecticides while bees are actively pollinating, and protect open blooms if temperatures drop near 28°F.");
       } else if (sig.flowering) {
         const dt = formatEntryTimestamp(sig.flowering.date, "");
         obsNotes.push(`Flowering was recorded on ${dt}.`);
-        comesNext = "Pollination, petal fall, and potential fruit set (flowering has already started based on your observation).";
+        comesNext = "Full bloom, pollination, petal drop, and potential fruit set (flowering has already started based on your observation).";
         if (monthIdx === 11 || monthIdx <= 1) {
           attention.unshift("Because flowering was observed during winter, monitor cold nights closely—open blooms are far more freeze-sensitive than dormant wood.");
         }
+      } else if (sig.wakingUp) {
+        const dt = formatEntryTimestamp(sig.wakingUp.date, "");
+        obsNotes.push(`Waking up (bud swell / budbreak) was recorded on ${dt}.`);
+        comesNext = "Leaf emergence and spring flowering — swelling buds are increasingly sensitive to late freezes.";
+        attention.unshift("Tree is waking up: hold off on heavy pruning if buds are breaking, and watch for late-freeze warnings.");
+      } else if (sig.dormant) {
+        const dt = formatEntryTimestamp(sig.dormant.date, "");
+        obsNotes.push(`Dormancy was confirmed on ${dt}.`);
+        attention.unshift("Dormancy confirmed: avoid granular nitrogen until spring budbreak; focus on winter sanitation and freeze monitoring.");
       }
 
       if (sig.freezeDamage) {
@@ -7796,6 +7839,10 @@
 
       const isRecovering = /recovering|lost 90%|only one low branch|single remaining branch|emergency transplant|rot forming|severe|spider mite|aphid/.test(recentObsText) || stress.bonus >= 3;
       const isVeryYoung = (monthsOld !== null && monthsOld < 12) || /1-gal|cutting|plug|whip/i.test(`${firstInst.acquired || ""} ${firstInst.placement || ""}`);
+      const hasRipening = /fruit ripening/.test(recentObsText);
+      const hasShuckSplit = /shuck split/.test(recentObsText);
+      const hasPetalDrop = /petal drop|petal fall/.test(recentObsText);
+      const hasFullBloom = /full bloom|full flowering/.test(recentObsText);
       const hasActiveFruitSet = /fruit set|fruit developing|fruit thinning/.test(recentObsText);
       const hasWinterBlooms = /december blooms|blooms in december|stray.*bloom/.test(recentObsText);
       const windowStr = tree.scienceAndBiology?.phenology?.harvestWindow || "Varies by season";
@@ -7848,10 +7895,26 @@
         badgeStyle = "background:#eff6ff;color:#1d4ed8;";
         expectation = `Still a young/establishing planting (normal harvest window: ${windowStr}). Expect zero to a few sample fruit this coming season while the root system expands.`;
         thinningAdvice = `If it sets heavily in its first year, thin down to just 2–4 sample fruit (or remove all on 1-gal whips) so canopy and roots establish faster. ${thinningAdvice}`;
+      } else if (hasRipening) {
+        badge = "🍑 Fruit Ripening — Ready Soon";
+        badgeStyle = "background:#dcfce7;color:#166534;";
+        expectation = `Fruit ripening has been logged! Check daily for peak color/softness/sweetness and pick promptly before birds, squirrels, or heavy rain split fruit.`;
+      } else if (hasShuckSplit) {
+        badge = "✂️ Shuck Split — Prepare to Thin";
+        badgeStyle = "background:#fef3c7;color:#92400e;";
+        expectation = `Shuck split has been logged! Fruitlets are emerging and sizing up toward ${windowStr}.`;
       } else if (hasActiveFruitSet) {
         badge = "✂️ Active Fruit Set — Thin Now";
         badgeStyle = "background:#fef3c7;color:#92400e;";
         expectation = `Fruit set/development has been logged! Expect harvest around ${windowStr} if weather and pests cooperate.`;
+      } else if (hasPetalDrop) {
+        badge = "🌸 Petal Drop — Watch Fruit Set";
+        badgeStyle = "background:#fef3c7;color:#92400e;";
+        expectation = `Petal drop has been logged — watch for tiny fruitlets swelling over the next 1–2 weeks (harvest window: ${windowStr}).`;
+      } else if (hasFullBloom) {
+        badge = "🌸 Full Bloom — Pollinating";
+        badgeStyle = "background:#fdf2f8;color:#9d174d;";
+        expectation = `Full bloom has been logged! Protect open blooms from any late frosts (≤28°F) and skip insecticides while bees are active.`;
       } else if (hasFruitedBefore) {
         badge = "🍑 Bearing Age — Crop Expected";
         badgeStyle = "background:#eef5ef;color:#2f5d3a;";
