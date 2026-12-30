@@ -2122,28 +2122,46 @@
 
       <div id="view-map" style="display:none;">
         <div class="card">
-          <h2 style="margin:0 0 4px;">Interactive Yard Map (Clickable)</h2>
-          <p style="margin:0 0 12px;color:var(--muted);font-size:0.9rem;">
-            Tap any tree dot below to jump straight to its Care &amp; Science card. This schematic matches your Conway, SC yard layout (back fence runs SW–NE, downhill toward the right).
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <h2 style="margin:0;">🗺️ Interactive Yard Map</h2>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" class="btn btn-outline" style="padding:4px 10px;min-height:32px;font-size:0.84rem;" onclick="adjustMapZoom(-0.25)" aria-label="Zoom out">−</button>
+              <button type="button" class="btn btn-outline" id="mapZoomLabel" style="padding:4px 9px;min-height:32px;font-size:0.78rem;min-width:52px;" onclick="resetMapZoom()">100%</button>
+              <button type="button" class="btn btn-outline" style="padding:4px 10px;min-height:32px;font-size:0.84rem;" onclick="adjustMapZoom(0.25)" aria-label="Zoom in">＋</button>
+            </div>
+          </div>
+          <p style="margin:0 0 10px;color:var(--muted);font-size:0.86rem;">
+            Tap any dot to open its card. To move or transplant a tree to another zone, open the tree and tap <strong>✏️ Manage → Planting Zone</strong>.
           </p>
-          <div class="map-wrap">
-            <svg viewBox="0 0 1160 840" class="map-svg" xmlns="http://www.w3.org/2000/svg">
+          <div class="map-wrap" id="mapWrap">
+            <svg id="orchardMapSvg" viewBox="0 0 1160 840" class="map-svg" xmlns="http://www.w3.org/2000/svg" style="transition:width 0.15s ease;">
               <rect x="24" y="24" width="1112" height="532" fill="#f7f9f2" stroke="#2f3a2e" stroke-width="4" rx="4" />
+
+              <!-- Subtle Named Planting Zone Labels -->
+              <text x="42" y="48" font-size="11" font-weight="800" fill="#2f5d3a" opacity="0.72">ZONE A • BACK-LEFT ORCHARD</text>
+              <text x="292" y="155" font-size="10.5" font-weight="800" fill="#2f5d3a" opacity="0.72">ZONE C • CENTER &amp; SAIJO</text>
+              <text x="460" y="182" font-size="10.5" font-weight="800" fill="#2f5d3a" opacity="0.72">ZONE D • TRELLIS &amp; POT ROW</text>
+              <text x="900" y="48" font-size="11" font-weight="800" fill="#2f5d3a" opacity="0.72">ZONE F • BACK-RIGHT &amp; PEACHES</text>
+              <text x="278" y="545" font-size="10.5" font-weight="800" fill="#0e7490" opacity="0.82">ZONE G • SW WALL MOUNDS</text>
+              <text x="846" y="618" font-size="10.5" font-weight="800" fill="#0e7490" opacity="0.82">ZONE H • NORTH &amp; BLUEBERRIES</text>
+              <text x="442" y="796" font-size="10.5" font-weight="800" fill="#0e7490" opacity="0.82">ZONE I • SOUTH PORCH &amp; FRONT</text>
+
               <line x1="165" y1="36" x2="395" y2="36" stroke="#4d5d49" stroke-width="5" stroke-linecap="round" />
               <text x="280" y="55" text-anchor="middle" font-size="11.5" fill="#4d5d49" font-weight="700">Southern Home Trellis</text>
               <line x1="455" y1="36" x2="775" y2="36" stroke="#4d5d49" stroke-width="5" stroke-linecap="round" />
               <text x="615" y="55" text-anchor="middle" font-size="11.5" fill="#4d5d49" font-weight="700">Ruby Crisp Trellis</text>
               <rect x="82" y="295" width="186" height="150" fill="#e8dcc4" stroke="#b3a17f" stroke-width="2" rx="8" />
-              <text x="175" y="315" text-anchor="middle" font-size="11" fill="#5e4f36" font-weight="700">Feijoa Bed (5×5)</text>
+              <text x="175" y="315" text-anchor="middle" font-size="10.5" fill="#5e4f36" font-weight="800">Zone B • Feijoa Bed (5×5)</text>
               <rect x="445" y="255" width="320" height="145" fill="#e8dcc4" stroke="#b3a17f" stroke-width="2" rx="8" />
-              <text x="605" y="388" text-anchor="middle" font-size="11" fill="#5e4f36" font-weight="700">2027 Citrus Raised Bed Zone</text>
+              <text x="605" y="388" text-anchor="middle" font-size="10.5" fill="#5e4f36" font-weight="800">Zone E • 2027 Citrus Raised Bed</text>
               <rect x="742" y="568" width="90" height="132" fill="#e8dcc4" stroke="#b3a17f" stroke-width="2" rx="8" />
               <text x="787" y="586" text-anchor="middle" font-size="10" fill="#5e4f36" font-weight="700">Blueberry</text>
               <text x="787" y="598" text-anchor="middle" font-size="10" fill="#5e4f36" font-weight="700">Bed (4×2)</text>
               <rect x="435" y="485" width="285" height="255" fill="#0f3f7a" stroke="#092952" stroke-width="3" rx="4" />
               <rect x="542" y="440" width="70" height="45" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2" />
-              <text x="577" y="610" text-anchor="middle" font-size="20" fill="#ffffff" font-weight="700" opacity="0.95">HOUSE</text>
-              <text x="577" y="632" text-anchor="middle" font-size="11.5" fill="#dbeafe">SW Wall (left) • North Corner (right)</text>
+              <text x="577" y="595" text-anchor="middle" font-size="20" fill="#ffffff" font-weight="700" opacity="0.95">HOUSE</text>
+              <text x="577" y="618" text-anchor="middle" font-size="11.5" fill="#dbeafe">SW Wall (left) • North Corner (right)</text>
+              <text x="577" y="642" text-anchor="middle" font-size="10.5" fill="#93c5fd" font-weight="700">Zone J • Garage / Indoors</text>
               <rect x="615" y="740" width="105" height="72" fill="#f3f4f6" stroke="#374151" stroke-width="2" rx="2" />
               <text x="667" y="758" text-anchor="middle" font-size="10.5" fill="#374151" font-weight="700">South Porch</text>
               <g transform="translate(868,88)">
@@ -2303,7 +2321,7 @@
 
         <div id="plantTypeWrap">
           <label class="journal-label" for="plantTypeSelect">Plant Type <span style="font-weight:400;color:var(--muted);">(auto-fills Conway care &amp; Seasonal Intelligence)</span></label>
-          <select id="plantTypeSelect" class="journal-select">
+          <select id="plantTypeSelect" class="journal-select" style="width:100%;box-sizing:border-box;">
             <option value="satsuma">Satsuma / Mandarin (Citrus)</option>
             <option value="citrus">Kumquat / Limequat / Other Citrus</option>
             <option value="peach">Peach</option>
@@ -2324,13 +2342,13 @@
 
         <div>
           <label class="journal-label" for="plantCommonName">Plant / Variety Name *</label>
-          <input type="text" id="plantCommonName" class="journal-input" placeholder="e.g., Owari Satsuma, Celeste Fig..." required />
+          <input type="text" id="plantCommonName" class="journal-select" style="width:100%;box-sizing:border-box;" placeholder="e.g., Owari Satsuma, Celeste Fig..." required />
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;">
           <div>
             <label class="journal-label" for="plantCategory">Growing Setup</label>
-            <select id="plantCategory" class="journal-select">
+            <select id="plantCategory" class="journal-select" style="width:100%;box-sizing:border-box;">
               <option value="Mound">Mound (In-Ground)</option>
               <option value="Raised Bed">Raised Bed</option>
               <option value="Container">Container / Pot</option>
@@ -2338,33 +2356,51 @@
           </div>
           <div>
             <label class="journal-label" for="plantSun">Sun Exposure</label>
-            <select id="plantSun" class="journal-select">
-              <option value="Full sun (6–8+ hrs)">Full sun (6–8+ hrs)</option>
-              <option value="Part sun (4–6 hrs)">Part sun (4–6 hrs)</option>
+            <select id="plantSun" class="journal-select" style="width:100%;box-sizing:border-box;">
+              <option value="Full sun (6–8 hrs)">Full sun (6–8 hrs)</option>
+              <option value="Full sun (9–10 hrs)">Full sun (9–10 hrs)</option>
+              <option value="Part shade (4–6 hrs)">Part shade (4–6 hrs)</option>
               <option value="Filtered / Afternoon shade">Afternoon shade</option>
             </select>
           </div>
         </div>
 
         <div>
-          <label class="journal-label" for="plantPlacement">Spot in Yard / Container Size</label>
-          <input type="text" id="plantPlacement" class="journal-input" placeholder="e.g., Back yard mound, 15-gal pot on patio..." />
+          <label class="journal-label" for="plantZoneSelect">Planting Zone <span style="font-weight:400;color:var(--muted);">(updates Yard Map pin)</span></label>
+          <select id="plantZoneSelect" class="journal-select" style="width:100%;box-sizing:border-box;">
+            <option value="">Keep current map spot</option>
+            <option value="zone-nw-orchard">Zone A — Back-Left Orchard</option>
+            <option value="zone-feijoa-bed">Zone B — Feijoa Bed (5×5)</option>
+            <option value="zone-center-cluster">Zone C — Center Yard &amp; Saijo</option>
+            <option value="zone-trellis-row">Zone D — Back Trellis &amp; Pot Row</option>
+            <option value="zone-citrus-2027">Zone E — 2027 Citrus Raised Bed</option>
+            <option value="zone-ne-orchard">Zone F — Back-Right &amp; Peach Mounds</option>
+            <option value="zone-sw-wall">Zone G — SW House Wall Mounds</option>
+            <option value="zone-north-blueberries">Zone H — North Corner &amp; Blueberry Bed</option>
+            <option value="zone-south-porch">Zone I — South Porch &amp; Front Mound</option>
+            <option value="zone-garage">Zone J — Garage / Indoors</option>
+          </select>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label class="journal-label" for="plantPlacement">Spot Details / Container Size</label>
+          <input type="text" id="plantPlacement" class="journal-select" style="width:100%;box-sizing:border-box;" placeholder="e.g., Back yard mound, 15-gal pot on patio..." />
+        </div>
+
+        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;">
           <div>
             <label class="journal-label" for="plantAcquired">Date Acquired / Planted</label>
-            <input type="text" id="plantAcquired" class="journal-input" placeholder="e.g., Dec 2026 (3-gal)" />
+            <input type="text" id="plantAcquired" class="journal-select" style="width:100%;box-sizing:border-box;" placeholder="e.g., Dec 2026 (3-gal)" />
           </div>
           <div>
             <label class="journal-label" for="plantSource">Nursery / Source</label>
-            <input type="text" id="plantSource" class="journal-input" placeholder="Optional" />
+            <input type="text" id="plantSource" class="journal-select" style="width:100%;box-sizing:border-box;" placeholder="Optional" />
           </div>
         </div>
 
         <div>
           <label class="journal-label" for="plantMainConcern">Main Concern / Notes <span style="font-weight:400;color:var(--muted);">(optional)</span></label>
-          <textarea id="plantMainConcern" class="journal-textarea" rows="2" placeholder="Any notes on drainage, freeze protection, or health..."></textarea>
+          <textarea id="plantMainConcern" class="journal-select" style="width:100%;box-sizing:border-box;min-height:64px;resize:vertical;font-family:inherit;" rows="2" placeholder="Any notes on drainage, freeze protection, or health..."></textarea>
         </div>
 
         <div class="journal-footer" style="margin-top:4px;">
@@ -2377,14 +2413,14 @@
       <div id="plantDangerSection" style="display:none;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
         <div style="font-size:0.78rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin-bottom:8px;">Remove from Active Orchard</div>
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px;">
-          <select id="plantArchiveReason" class="journal-select">
+          <select id="plantArchiveReason" class="journal-select" style="width:100%;box-sizing:border-box;">
             <option value="Died — freeze / cold damage">Died — freeze / cold damage</option>
             <option value="Died — pest or disease">Died — pest or disease</option>
             <option value="Died — root / drainage issue">Died — root / drainage issue</option>
             <option value="Removed — replaced or relocated">Removed — replaced or relocated</option>
             <option value="Removed — other reason">Removed — other reason</option>
           </select>
-          <input type="text" id="plantArchiveNote" class="journal-input" placeholder="Optional note for your orchard history..." />
+          <input type="text" id="plantArchiveNote" class="journal-select" style="width:100%;box-sizing:border-box;" placeholder="Optional note for your orchard history..." />
           <button type="button" class="btn btn-outline" style="width:100%;min-height:42px;border-color:#d97706;color:#92400e;background:#fffbeb;" onclick="archiveCurrentPlant()">📦 Archive Plant (Keep History)</button>
         </div>
         <button type="button" class="btn btn-outline" style="width:100%;min-height:40px;border-color:#fca5a5;color:#b91c1c;background:#fef2f2;font-size:0.84rem;" onclick="deletePlantPermanently()">🗑️ Delete Permanently</button>
@@ -3097,6 +3133,7 @@
           </div>
         `).join("");
         sectionHtml = `
+          ${renderHarvestGuidanceCard(tree)}
           <div class="card">
             <div class="home-section-head">
               <h3>🍑 Harvest History</h3>
@@ -3313,16 +3350,114 @@
       { id: "pomegranate-azadi-01", x: 667, y: 788, label: "Azadi Pom", color: "#0e7490", anchor: "start", dx: 14, dy: 4 }
     ];
 
+    const YARD_ZONES = {
+      "zone-nw-orchard": { name: "Zone A — Back-Left Orchard", x: 165, y: 158 },
+      "zone-feijoa-bed": { name: "Zone B — Feijoa Bed (5×5)", x: 175, y: 375 },
+      "zone-center-cluster": { name: "Zone C — Center Yard & Saijo", x: 350, y: 240 },
+      "zone-trellis-row": { name: "Zone D — Back Trellis & Pot Row", x: 605, y: 178 },
+      "zone-citrus-2027": { name: "Zone E — 2027 Citrus Raised Bed", x: 605, y: 315 },
+      "zone-ne-orchard": { name: "Zone F — Back-Right & Peach Mounds", x: 960, y: 235 },
+      "zone-sw-wall": { name: "Zone G — SW House Wall Mounds", x: 400, y: 628 },
+      "zone-north-blueberries": { name: "Zone H — North Corner & Blueberry Bed", x: 785, y: 640 },
+      "zone-south-porch": { name: "Zone I — South Porch & Front Mound", x: 667, y: 788 },
+      "zone-garage": { name: "Zone J — Garage / Indoors", x: 577, y: 678 }
+    };
+
+    let mapZoomLevel = 1;
+
+    function adjustMapZoom(delta) {
+      mapZoomLevel = Math.max(0.75, Math.min(2.25, Number((mapZoomLevel + delta).toFixed(2))));
+      applyMapZoom();
+    }
+
+    function resetMapZoom() {
+      mapZoomLevel = 1;
+      applyMapZoom();
+    }
+
+    function applyMapZoom() {
+      const svg = document.getElementById("orchardMapSvg");
+      const lbl = document.getElementById("mapZoomLabel");
+      if (svg) {
+        svg.style.width = `${Math.round(mapZoomLevel * 100)}%`;
+        svg.style.minWidth = `${Math.round(740 * mapZoomLevel)}px`;
+      }
+      if (lbl) lbl.textContent = `${Math.round(mapZoomLevel * 100)}%`;
+    }
+
+    function categoryPinColor(cat) {
+      if (cat === "Mound") return "#0e7490";
+      if (cat === "Raised Bed") return "#4d7c0f";
+      return "#be123c";
+    }
+
+    function inferZoneFromPin(p) {
+      if (!p) return "";
+      if (p.x <= 285 && p.y < 290) return "zone-nw-orchard";
+      if (p.x <= 275 && p.y >= 290 && p.y <= 460) return "zone-feijoa-bed";
+      if (p.x > 285 && p.x < 445 && p.y < 430) return "zone-center-cluster";
+      if (p.x >= 445 && p.x <= 780 && p.y < 255) return "zone-trellis-row";
+      if (p.x >= 445 && p.x <= 780 && p.y >= 255 && p.y <= 410) return "zone-citrus-2027";
+      if (p.x > 780 && p.y < 430) return "zone-ne-orchard";
+      if (p.x <= 435 && p.y >= 430) return "zone-sw-wall";
+      if (p.x >= 720 && p.y >= 430) return "zone-north-blueberries";
+      if (p.y >= 735) return "zone-south-porch";
+      return "zone-garage";
+    }
+
     function renderMapPins() {
       const g = document.getElementById("mapPins");
       if (!g) return;
-      const activeIds = new Set(orchardData.filter(t => !t.archived).map(t => t.id));
-      g.innerHTML = MAP_PINS.filter(p => activeIds.has(p.id)).map(p => {
+      const activeTrees = new Map(orchardData.filter(t => !t.archived).map(t => [t.id, t]));
+      const pinsToRender = [];
+      const zonePlacedCount = {};
+
+      // 1. Default schematic pins (skipping archived trees, and relocating any tree whose mapZone changed)
+      const relocatedIds = new Set();
+      MAP_PINS.forEach(p => {
+        const tree = activeTrees.get(p.id);
+        if (!tree) return;
+        const defaultZone = inferZoneFromPin(p);
+        if (tree.mapZone && tree.mapZone !== defaultZone && YARD_ZONES[tree.mapZone]) {
+          relocatedIds.add(p.id);
+          return;
+        }
+        pinsToRender.push({
+          ...p,
+          color: categoryPinColor(tree.category)
+        });
+      });
+
+      // 2. Relocated trees + newly added plants with a mapZone
+      activeTrees.forEach(tree => {
+        const hasDefault = MAP_PINS.some(p => p.id === tree.id);
+        if (hasDefault && !relocatedIds.has(tree.id)) return;
+        const zoneKey = (tree.mapZone && YARD_ZONES[tree.mapZone]) ? tree.mapZone : (hasDefault ? null : "zone-center-cluster");
+        if (!zoneKey) return;
+        const z = YARD_ZONES[zoneKey];
+        const idx = zonePlacedCount[zoneKey] || 0;
+        zonePlacedCount[zoneKey] = idx + 1;
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const offsetX = (col - 1) * 46;
+        const offsetY = (row * 34) + (idx === 0 ? 0 : 12);
+        const shortLabel = tree.commonName.length > 18 ? tree.commonName.slice(0, 17) + "…" : tree.commonName;
+        pinsToRender.push({
+          id: tree.id,
+          x: z.x + offsetX,
+          y: z.y + offsetY,
+          label: shortLabel,
+          color: categoryPinColor(tree.category),
+          dy: 20
+        });
+      });
+
+      g.innerHTML = pinsToRender.map(p => {
         const dx = p.dx || 0;
         const dy = p.dy !== undefined ? p.dy : 20;
         const anchor = p.anchor || "middle";
         return `
-        <g class="map-pin" onclick="selectTree('${p.id}', true)">
+        <g class="map-pin" role="button" tabindex="0" aria-label="${escapeHtml(p.label)}" onclick="selectTree('${p.id}', true)">
           <circle class="pin-dot" cx="${p.x}" cy="${p.y}" r="8.5" fill="${p.color}" stroke="#ffffff" stroke-width="2" />
           <text x="${p.x + dx}" y="${p.y + dy}" text-anchor="${anchor}" font-size="10.5" font-weight="600" fill="#1f2a1e" style="paint-order:stroke;stroke:#ffffff;stroke-width:3.5px;stroke-linejoin:round;">${escapeHtml(p.label)}</text>
         </g>
@@ -3561,8 +3696,19 @@
       const now = new Date();
       const curYear = now.getFullYear();
       const curMonth = now.getMonth();
-      const selectedYear = curYear;
-      const isSelectedPast = selectedMonth < curMonth;
+      const trackStart = taskState.trackingStart || getCurrentYM();
+      let selectedYear = curYear;
+      let isSelectedPast = false;
+      if (selectedMonth < curMonth) {
+        const thisYearYM = ymString(curYear, selectedMonth);
+        if (thisYearYM >= trackStart) {
+          selectedYear = curYear;
+          isSelectedPast = true;
+        } else {
+          selectedYear = curYear + 1;
+          isSelectedPast = false;
+        }
+      }
 
       const monthTasks = getTasksForYearMonth(selectedYear, selectedMonth);
       const completedInMonth = monthTasks.filter(t => Boolean(taskState.completed[t.key])).length;
@@ -3597,9 +3743,10 @@
         }
       });
 
-      const monthOptions = MONTH_NAMES.map((name, i) =>
-        `<option value="${i}" ${i === selectedMonth ? "selected" : ""}>${name}</option>`
-      ).join("");
+      const monthOptions = MONTH_NAMES.map((name, i) => {
+        const optYr = (i < curMonth && ymString(curYear, i) < trackStart) ? (curYear + 1) : curYear;
+        return `<option value="${i}" ${i === selectedMonth ? "selected" : ""}>${name} ${optYr}</option>`;
+      }).join("");
 
       const granularTasks = monthTasks.filter(t => t.category === "Granular");
       const liquidTask = monthTasks.find(t => t.category === "Liquid");
@@ -3869,6 +4016,43 @@
       freezeWindMph = n;
       renderFreezeView();
       if (currentView === "home") renderHomeView();
+    }
+
+    function batchLogFreezeProtection() {
+      const rules = getDynamicFreezeRules();
+      const rollNow = rules.filter(r => r.status === "roll" && freezeTemp <= r.threshold);
+      const addLights = rules.filter(r => r.status === "protect" && freezeTemp <= r.lightsThreshold);
+      const coverOnly = rules.filter(r => r.status === "protect" && freezeTemp > r.lightsThreshold && freezeTemp <= r.coverThreshold);
+      const targets = [
+        ...rollNow.map(r => ({ id: r.id, method: "rolled into garage/porch" })),
+        ...addLights.map(r => ({ id: r.id, method: "covered with frost cloth + heat lights" })),
+        ...coverOnly.map(r => ({ id: r.id, method: "covered with frost cloth" }))
+      ];
+      if (!targets.length) return;
+      const seen = new Set();
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const timeStr = new Date().toTimeString().slice(0, 5);
+      let loggedCount = 0;
+      targets.forEach(item => {
+        if (seen.has(item.id)) return;
+        seen.add(item.id);
+        const tree = orchardData.find(t => t.id === item.id);
+        if (!tree) return;
+        if (!Array.isArray(tree.logs)) tree.logs = [];
+        tree.logs.unshift({
+          id: `freeze-batch-${Date.now()}-${loggedCount}`,
+          date: todayStr,
+          time: timeStr,
+          entryType: "activity",
+          selections: ["Protected from freeze"],
+          tree: tree.commonName,
+          note: `Protected from freeze (${freezeTemp}°F check): ${item.method}.`
+        });
+        loggedCount++;
+      });
+      saveData();
+      if (currentView === "cards") renderCard();
+      showToast(`Logged freeze protection for ${loggedCount} trees ✓`);
     }
 
     function getWindAdjustment() {
@@ -4150,24 +4334,39 @@
         ? `<span style="display:inline-block;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-size:0.74rem;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px;">🌙 -2°F radiational cooling active</span>`
         : "";
 
+      const actionTargets = [...rollNow, ...addLights, ...coverOnly];
+      const uniqueActionIds = Array.from(new Set(actionTargets.map(r => r.id)));
+      const batchBtnHtml = uniqueActionIds.length ? `
+        <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);">
+          <button type="button" class="btn" style="width:100%;min-height:42px;font-size:0.86rem;" onclick="batchLogFreezeProtection()">
+            ✅ Log "Protected from freeze" for all ${uniqueActionIds.length} trees (${escapeHtml(nightLabel)})
+          </button>
+        </div>
+      ` : "";
+
+      const presetBtn = t => {
+        const act = freezeTemp === t ? "background:var(--primary);color:#fff;border-color:var(--primary);" : "";
+        return `<button class="preset-btn" style="${act}" onclick="setFreezeTemp(${t})">${t}°F</button>`;
+      };
+
       container.innerHTML = `
         <div class="card">
           <h2 style="margin:0 0 4px;">❄️ Freeze-Alert — ${escapeHtml(nightLabel)}${radBadgeHtml}</h2>
           <p style="margin:0;color:var(--muted);font-size:0.88rem;">
             ${activeNight
               ? `N. Conway (33.895, -79.130) for <strong>${escapeHtml(activeNight.name)}</strong>: ${activeNight.radiationalActive ? `Raw low <strong>${activeNight.rawLowF}°F</strong> → Adjusted <strong>${activeNight.lowF}°F</strong> (-2°F calm/clear)` : `Forecast low <strong>${activeNight.rawLowF}°F</strong>`} · Wind <strong>${activeNight.windMph} mph</strong>${activeNight.cloudPct !== null ? ` · Clouds <strong>${activeNight.cloudPct}%</strong>` : ""}${activeNight.dewF !== null ? ` · Dew pt <strong>${activeNight.dewF}°F</strong>` : ""}.`
-              : `Custom check at <strong>${freezeTemp}°F</strong> (${escapeHtml(wind.label)}). Automatically adjusts for plant age, pot vs. in-ground, journal stress, and wind.`
+              : `Custom check at <strong>${freezeTemp}°F</strong> · ${escapeHtml(wind.label)}. Automatically adjusts for plant age, pot vs. in-ground, journal stress, and wind.`
             }
           </p>
           ${nightPickerHtml}
           <div class="freeze-controls">
             <label for="tempInput" style="font-weight:700;font-size:0.9rem;">Forecast Low (°F):</label>
             <input id="tempInput" type="number" class="temp-input" value="${freezeTemp}" onchange="setFreezeTemp(this.value)" oninput="if(this.value.length>=2) setFreezeTemp(this.value)" />
-            <button class="preset-btn" onclick="setFreezeTemp(34)">34°F</button>
-            <button class="preset-btn" onclick="setFreezeTemp(28)">28°F</button>
-            <button class="preset-btn" onclick="setFreezeTemp(25)">25°F</button>
-            <button class="preset-btn" onclick="setFreezeTemp(22)">22°F</button>
-            <button class="preset-btn" onclick="setFreezeTemp(18)">18°F</button>
+            ${presetBtn(34)}
+            ${presetBtn(28)}
+            ${presetBtn(25)}
+            ${presetBtn(22)}
+            ${presetBtn(18)}
           </div>
           <div class="freeze-controls" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
             <span style="font-weight:700;font-size:0.86rem;">💨 Wind:</span>
@@ -4176,6 +4375,7 @@
             <button class="preset-btn" style="${wind.level === "windy" ? "background:#b91c1c;color:#fff;border-color:#b91c1c;" : ""}" onclick="setFreezeWind(18)">Windy 15+ (+4°F)</button>
             <span style="font-size:0.78rem;color:var(--muted);">${escapeHtml(wind.label)}</span>
           </div>
+          ${batchBtnHtml}
           <p style="margin:10px 0 0;font-size:0.8rem;color:var(--muted);">
             💡 <strong>Lights tip:</strong> Only use <em>incandescent</em> C7/C9 holiday bulbs (not LEDs, which produce almost no heat) draped beneath a breathable frost cloth anchored to the ground so soil warmth gets trapped inside.
           </p>
@@ -4522,7 +4722,7 @@
         <div class="card">
           <h2 style="margin:0 0 4px;">🧴 Minimalist Spray Plan (Max 3–4 Passes/Yr)</h2>
           <p style="margin:0;color:var(--muted);font-size:0.9rem;">
-            Conventional or organic-hybrid passes focused only where Conway, SC humidity and pests threaten harvest. Click any row to open its card.
+            Conventional or organic-hybrid passes focused only where Conway, SC humidity and pests threaten harvest. Tap any row to open its card.
           </p>
         </div>
 
@@ -4910,6 +5110,53 @@
               : `<p style="margin:0;color:var(--muted);font-size:0.86rem;">All trees are looking steady right now.</p>`
             }
           </div>
+
+          <!-- Winter Chill Hours (N. Conway) -->
+          ${typeof chillState.hours === "number" ? `
+          <div class="home-card">
+            <div class="home-section-head">
+              <h3>🌡️ Winter Chill Hours (N. Conway)</h3>
+              <span class="badge badge-mound">${chillState.hours} hrs (32–45°F)</span>
+            </div>
+            <p style="margin:0;font-size:0.84rem;color:var(--muted);">
+              Accumulated from <strong>${escapeHtml(chillState.seasonStart)}</strong> through <strong>${escapeHtml(chillState.asOf)}</strong> at 33.895, -79.130 (Conway average: ~550–650 hrs/winter). Feeds automatically into Seasonal Intelligence for peaches, pears, and blueberries.
+            </p>
+          </div>` : ""}
+
+          <!-- Orchard Photo Timeline -->
+          ${(() => {
+            const photos = [];
+            orchardData.forEach(t => {
+              (t.logs || []).forEach(l => {
+                if (l.photo) {
+                  photos.push({ treeId: t.id, treeName: t.commonName, date: l.date || "", note: l.note || "", photo: l.photo });
+                }
+              });
+            });
+            photos.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+            const shown = photos.slice(0, 8);
+            return `
+          <div class="home-card">
+            <div class="home-section-head">
+              <h3>📸 Orchard Photo Timeline</h3>
+              <span class="badge badge-poll-none">${photos.length} photo${photos.length === 1 ? "" : "s"}</span>
+            </div>
+            ${shown.length
+              ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;">
+                  ${shown.map(p => `
+                    <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface-alt);">
+                      <img src="${p.photo}" alt="${escapeHtml(p.treeName)}" style="width:100%;height:84px;object-fit:cover;display:block;cursor:pointer;" onclick="openPhotoLightbox(this.src)" />
+                      <div style="padding:5px 6px;cursor:pointer;" onclick="selectTree('${p.treeId}', true)">
+                        <div style="font-size:0.72rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.treeName)}</div>
+                        <div style="font-size:0.66rem;color:var(--muted);">${escapeHtml(p.date)}</div>
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>`
+              : `<p style="margin:0;color:var(--muted);font-size:0.84rem;">No orchard photos yet. Attach a photo when tapping <strong>＋ Add Orchard Observation</strong> to build your seasonal visual timeline.</p>`
+            }
+          </div>`;
+          })()}
         </div>
       `;
     }
@@ -5724,13 +5971,65 @@
       return dt.toLocaleDateString("en-US", { weekday: "short" });
     }
 
-    // Weather adapter hook: feeds real Open-Meteo Conway, SC data into Seasonal Intelligence when available.
+    // --- WINTER CHILL HOURS COUNTER (Northern Conway 33.895, -79.130 · Nov 1 – Today · 32°F–45°F) ---
+    const CHILL_STORAGE_KEY = "conway_orchard_chill_v1";
+    const CHILL_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+    let chillState = { hours: null, seasonStart: "", asOf: "", fetchedAt: null };
+
+    function loadCachedChillHours() {
+      try {
+        const raw = localStorage.getItem(CHILL_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed.hours === "number") {
+          chillState = parsed;
+        }
+      } catch (e) { /* ignore */ }
+    }
+
+    async function fetchConwayChillHours() {
+      const now = new Date();
+      const m = now.getMonth(); // 0=Jan..11=Dec
+      // Track Nov 1 -> Mar 31 winter chill season
+      const seasonYear = m >= 10 ? now.getFullYear() : (now.getFullYear() - 1);
+      const seasonStart = `${seasonYear}-11-01`;
+      const endDateObj = new Date(now.getTime() - 24 * 60 * 60 * 1000); // yesterday (archive lag safe)
+      const endIso = `${endDateObj.getFullYear()}-${String(endDateObj.getMonth() + 1).padStart(2, "0")}-${String(endDateObj.getDate()).padStart(2, "0")}`;
+      if (endIso < seasonStart) return;
+      if (chillState.fetchedAt && chillState.seasonStart === seasonStart && (Date.now() - chillState.fetchedAt) < CHILL_TTL_MS) {
+        return;
+      }
+      const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${NCONWAY_LAT}&longitude=${NCONWAY_LON}&start_date=${seasonStart}&end_date=${endIso}&hourly=temperature_2m&temperature_unit=fahrenheit&timezone=America%2FNew_York`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const json = await res.json();
+        const temps = json?.hourly?.temperature_2m;
+        if (!Array.isArray(temps) || !temps.length) return;
+        let hrs = 0;
+        for (let i = 0; i < temps.length; i++) {
+          const t = temps[i];
+          if (t !== null && t >= 32 && t <= 45) hrs++;
+        }
+        chillState = { hours: hrs, seasonStart, asOf: endIso, fetchedAt: Date.now() };
+        try {
+          localStorage.setItem(CHILL_STORAGE_KEY, JSON.stringify(chillState));
+        } catch (e) { /* ignore */ }
+        if (currentView === "home") renderHomeView();
+        if (currentView === "cards") renderCard();
+      } catch (e) {
+        console.warn("Chill hours fetch skipped (offline):", e);
+      }
+    }
+
+    // Weather adapter hook: feeds real N. Conway NWS + KHYW + Chill Hours into Seasonal Intelligence when available.
     function getSeasonalWeatherContext() {
       const summary = parseWeatherSummary(weatherState.data);
+      const chillHrs = typeof chillState.hours === "number" ? chillState.hours : null;
       if (!summary) {
         return {
           available: false,
-          location: "Conway, SC",
+          location: "Northern Conway, SC (33.895, -79.130)",
           zoneNote: "USDA Zone 8b (long-term climate average, not live microclimate)",
           recentTemps: null,
           forecastLow: null,
@@ -5739,13 +6038,13 @@
           rainfallRecent: null,
           forecastRainIn: null,
           currentTempF: null,
-          chillHoursRecorded: null
+          chillHoursRecorded: chillHrs
         };
       }
       return {
         available: true,
-        location: "Conway, SC (Open-Meteo live forecast)",
-        zoneNote: "USDA Zone 8b + live Conway, SC weather (yard microclimates may vary by a few degrees)",
+        location: "Northern Conway, SC (NWS ILM/48,55 + KHYW)",
+        zoneNote: "USDA Zone 8b + live N. Conway weather (yard microclimates may vary by a few degrees)",
         currentTempF: summary.currentTempF,
         recentTemps: summary.recentLowF !== null ? `Past 3 days: ${summary.recentLowF}°F–${summary.recentHighF}°F` : null,
         forecastLow: summary.forecastLowF,
@@ -5753,7 +6052,7 @@
         recentFreeze: summary.recentLowF !== null ? summary.recentLowF <= 32 : null,
         rainfallRecent: summary.recentRainIn,
         forecastRainIn: summary.forecastRainIn,
-        chillHoursRecorded: null
+        chillHoursRecorded: chillHrs
       };
     }
 
@@ -7200,16 +7499,34 @@
 
       if (!backdrop) return;
 
+      const sunEl = document.getElementById("plantSun");
+      const zoneEl = document.getElementById("plantZoneSelect");
+      const setSunValue = val => {
+        if (!sunEl) return;
+        const target = val || "Full sun (6–8 hrs)";
+        const exists = Array.from(sunEl.options).some(o => o.value === target);
+        if (!exists && target) {
+          const opt = document.createElement("option");
+          opt.value = target;
+          opt.textContent = target;
+          sunEl.appendChild(opt);
+        }
+        sunEl.value = target;
+      };
+
       if (treeId) {
         const tree = orchardData.find(t => t.id === treeId);
         if (!tree) return;
         const inst = (tree.orchardInstances && tree.orchardInstances[0]) || {};
+        const defaultPin = MAP_PINS.find(p => p.id === tree.id);
+        const currentZone = tree.mapZone || inferZoneFromPin(defaultPin) || "";
         titleEl.textContent = "✏️ Manage Plant";
         editIdEl.value = tree.id;
         typeWrap.style.display = "none";
         document.getElementById("plantCommonName").value = tree.commonName || "";
         document.getElementById("plantCategory").value = tree.category || "Mound";
-        document.getElementById("plantSun").value = inst.sunExposure || "Full sun (6–8+ hrs)";
+        setSunValue(inst.sunExposure || "Full sun (6–8 hrs)");
+        if (zoneEl) zoneEl.value = currentZone;
         document.getElementById("plantPlacement").value = inst.placement || "";
         document.getElementById("plantAcquired").value = inst.acquired || "";
         document.getElementById("plantSource").value = inst.source || "";
@@ -7226,7 +7543,8 @@
         document.getElementById("plantTypeSelect").value = "satsuma";
         document.getElementById("plantCommonName").value = "";
         document.getElementById("plantCategory").value = "Mound";
-        document.getElementById("plantSun").value = "Full sun (6–8+ hrs)";
+        setSunValue("Full sun (6–8 hrs)");
+        if (zoneEl) zoneEl.value = "zone-center-cluster";
         document.getElementById("plantPlacement").value = "";
         document.getElementById("plantAcquired").value = defaultAcq;
         document.getElementById("plantSource").value = "";
@@ -7252,7 +7570,9 @@
 
       const category = document.getElementById("plantCategory").value;
       const sunExposure = document.getElementById("plantSun").value;
-      const placement = document.getElementById("plantPlacement").value.trim() || (category === "Container" ? "Container / Patio" : category);
+      const mapZone = document.getElementById("plantZoneSelect")?.value || "";
+      const zoneInfo = mapZone && YARD_ZONES[mapZone] ? YARD_ZONES[mapZone] : null;
+      const placement = document.getElementById("plantPlacement").value.trim() || (zoneInfo ? zoneInfo.name : (category === "Container" ? "Container / Patio" : category));
       const acquired = document.getElementById("plantAcquired").value.trim() || "Recorded in app";
       const source = document.getElementById("plantSource").value.trim() || "Not recorded";
       const mainConcern = document.getElementById("plantMainConcern").value.trim();
@@ -7260,24 +7580,43 @@
       if (editId) {
         const tree = orchardData.find(t => t.id === editId);
         if (!tree) return;
+        const prevPin = MAP_PINS.find(p => p.id === tree.id);
+        const prevZone = tree.mapZone || inferZoneFromPin(prevPin) || "";
+        const movedZones = Boolean(mapZone && mapZone !== prevZone && zoneInfo);
+
         tree.commonName = commonName;
         tree.category = category;
         tree.mainConcern = mainConcern;
+        if (mapZone) tree.mapZone = mapZone;
+
         if (!Array.isArray(tree.orchardInstances) || tree.orchardInstances.length === 0) {
           tree.orchardInstances = [{ label: commonName, placement, sunExposure, source, acquired, fruited: false }];
         } else {
-          tree.orchardInstances[0].placement = placement;
+          tree.orchardInstances[0].placement = movedZones && !document.getElementById("plantPlacement").value.trim() ? zoneInfo.name : placement;
           tree.orchardInstances[0].sunExposure = sunExposure;
           tree.orchardInstances[0].acquired = acquired;
           tree.orchardInstances[0].source = source;
         }
+
+        if (movedZones) {
+          if (!Array.isArray(tree.logs)) tree.logs = [];
+          tree.logs.unshift({
+            id: `moved-${Date.now()}`,
+            date: new Date().toISOString().slice(0, 10),
+            entryType: "activity",
+            tree: commonName,
+            note: `Transplanted / moved to ${zoneInfo.name} (${category}).`
+          });
+        }
+
         saveData();
         closePlantSheet();
         renderList();
         renderCard();
         renderMapPins();
         if (currentView === "home") renderHomeView();
-        showToast("Plant updated ✓");
+        if (currentView === "freeze") renderFreezeView();
+        showToast(movedZones ? `Moved to ${zoneInfo.name} ✓` : "Plant updated ✓");
       } else {
         const typeKey = document.getElementById("plantTypeSelect").value || "other";
         const tpl = PLANT_TEMPLATES[typeKey] || PLANT_TEMPLATES.other;
@@ -7288,6 +7627,7 @@
         const newTree = {
           id: newId,
           category,
+          mapZone: mapZone || "zone-center-cluster",
           commonName,
           scientificName: tpl.scientificName,
           location: "Conway, SC (Zone 8b)",
@@ -7439,16 +7779,122 @@
       }
     });
 
+    // --- HARVEST EXPECTATIONS & FRUIT THINNING ENGINE (Status-Aware) ---
+    function evaluateHarvestAndThinning(tree) {
+      const speciesKey = typeof resolveSpeciesKey === "function" ? resolveSpeciesKey(tree) : "generic_fruit";
+      const insts = tree.orchardInstances || [];
+      const firstInst = insts[0] || {};
+      const hasFruitedBefore = insts.some(i => i.fruited);
+      const monthsOld = parseAcquiredMonthsAgo(firstInst.acquired);
+      const stress = getRecentStressBuffer(tree);
+      const recentObsText = (tree.logs || [])
+        .filter(l => l.entryType !== "activity")
+        .slice(0, 4)
+        .map(l => `${l.note || ""} ${l.summary || ""} ${(l.selections || []).join(" ")}`)
+        .join(" ")
+        .toLowerCase();
+
+      const isRecovering = /recovering|lost 90%|only one low branch|single remaining branch|emergency transplant|rot forming|severe|spider mite|aphid/.test(recentObsText) || stress.bonus >= 3;
+      const isVeryYoung = (monthsOld !== null && monthsOld < 12) || /1-gal|cutting|plug|whip/i.test(`${firstInst.acquired || ""} ${firstInst.placement || ""}`);
+      const hasActiveFruitSet = /fruit set|fruit developing|fruit thinning/.test(recentObsText);
+      const hasWinterBlooms = /december blooms|blooms in december|stray.*bloom/.test(recentObsText);
+      const windowStr = tree.scienceAndBiology?.phenology?.harvestWindow || "Varies by season";
+
+      // Species-specific thinning baseline
+      const speciesThinning = {
+        peach: "Hand-thin to 1 peach every 6–8 inches once fruitlets are marble-sized (after natural spring drop). Prevents broken limbs, reduces brown rot, and dramatically improves size and sweetness.",
+        plum: "Hand-thin to 1 plum every 4–6 inches once marble-sized so fruit don't touch (touching fruit spread brown rot fast in Conway humidity).",
+        pear: "Thin flower/fruit clusters down to 1 pear per spur (spaced ~6 inches apart) when nickel-sized to protect young branches and maximize crispness.",
+        satsuma: "Satsumas self-thin naturally during May–June drop. Hand-thin only if clusters weigh down thin branches or on young trees in their first 1–2 years.",
+        mandarin_hardy: "Self-thins naturally in late spring; on young trees, keep only a handful of fruit so branch structure stays strong.",
+        kumquat: "Normally needs no fruit thinning once established; on recovering or single-branch trees, remove fruit until a full canopy rebounds.",
+        lemon_calamondin: "Self-thins naturally. On potted trees indoors/overwintering, thin heavy clusters by ~1/3 if the tree dropped leaves over winter.",
+        citrus_hardy_hybrid: "Wait until planted in-ground and established before carrying a full crop; mature trees self-thin naturally.",
+        fig: "No hand-thinning required — figs naturally size what the canopy can support. Pinching shoots mid-summer helps ripen main-crop figs faster.",
+        blueberry: "No fruit thinning on mature bushes, but pinch off stray winter blooms and first-year flowers on young 1-gal plants so roots establish.",
+        persimmon: "Asian persimmons naturally shed excess fruit in June drop. On young trees (<3 yrs in-ground), thin down to 1 fruit per shoot (or strip first year) so brittle branches don't snap.",
+        loquat: "When mature, thinning panicles to 3–5 largest fruitlets produces much larger, sweeter spring loquats. Skip fruiting entirely if recovering.",
+        feijoa: "Usually self-thins; light thinning of crowded doubles can improve fruit size once bushes mature.",
+        guava_tropical: "Thin crowded pairs to 1 guava per node on container trees for larger, sweeter fruit; strip fruit if defoliated over winter.",
+        guava_strawberry: "No thinning needed on healthy bushes; remove fruit only if recovering from freeze or transplant stress.",
+        dragonfruit: "Keep 1–2 fruit per mature hanging stem segment; thinning extra buds on young cuttings yields much bigger fruit.",
+        passionfruit: "No thinning needed — vines self-regulate fruit load based on sun, water, and pollination.",
+        pomegranate: "Thin clustered doubles to 1 fruit per spur to reduce fungal Alternaria rot and splitting in humid summer rains.",
+        mulberry: "No fruit thinning needed — Dwarf mulberries handle heavy crops naturally.",
+        muscadine: "No cluster thinning needed on established vines; remove fruit on 1st-year vines so cordons fill the trellis first.",
+        jujube: "No thinning needed — jujubes self-thin naturally.",
+        goumi: "No thinning needed — bushes carry heavy berry crops naturally.",
+        opuntia: "No thinning needed once pads are established.",
+        generic_fruit: "Thin crowded clusters to prevent limb breakage and fungal touch-rot in Conway's summer humidity."
+      };
+
+      let badge = "🍑 Normal Cropping Expected";
+      let badgeStyle = "background:#eef5ef;color:#2f5d3a;";
+      let expectation = "";
+      let thinningAdvice = speciesThinning[speciesKey] || speciesThinning.generic_fruit;
+
+      if (isRecovering) {
+        badge = "🛑 Skip / Strip Fruit (Recovery)";
+        badgeStyle = "background:#fef2f2;color:#b91c1c;";
+        expectation = `Because recent records show active recovery or transplant/pest stress, do not expect a harvest this cycle. Redirecting energy into roots and healthy leaves is the priority (normal window: ${windowStr}).`;
+        thinningAdvice = `Pinch off flowers or marble-sized fruitlets this season so the plant puts 100% of its energy into recovery. ${thinningAdvice}`;
+      } else if (hasWinterBlooms && speciesKey === "blueberry") {
+        badge = "✂️ Pinch Stray Winter Blooms";
+        badgeStyle = "background:#fffbeb;color:#92400e;";
+        expectation = `Stray winter blooms were noted — these typically freeze before setting. Expect a light-to-modest spring sample crop (${windowStr}) if spring blooms escape late frosts.`;
+        thinningAdvice = "Pinch off stray December/January flowers on young bushes so energy stays in root and cane growth for spring.";
+      } else if (isVeryYoung && !hasFruitedBefore) {
+        badge = "🌱 Establishing — Sample Only";
+        badgeStyle = "background:#eff6ff;color:#1d4ed8;";
+        expectation = `Still a young/establishing planting (normal harvest window: ${windowStr}). Expect zero to a few sample fruit this coming season while the root system expands.`;
+        thinningAdvice = `If it sets heavily in its first year, thin down to just 2–4 sample fruit (or remove all on 1-gal whips) so canopy and roots establish faster. ${thinningAdvice}`;
+      } else if (hasActiveFruitSet) {
+        badge = "✂️ Active Fruit Set — Thin Now";
+        badgeStyle = "background:#fef3c7;color:#92400e;";
+        expectation = `Fruit set/development has been logged! Expect harvest around ${windowStr} if weather and pests cooperate.`;
+      } else if (hasFruitedBefore) {
+        badge = "🍑 Bearing Age — Crop Expected";
+        badgeStyle = "background:#eef5ef;color:#2f5d3a;";
+        expectation = `This plant has already fruited before. Expect a steady-to-increasing crop during ${windowStr}, provided winter freezes and spring pollination go smoothly.`;
+      } else {
+        badge = "🌿 Approaching Bearing Age";
+        badgeStyle = "background:#f3f4f6;color:#374151;";
+        expectation = `Not recorded as fruiting yet (typical window: ${windowStr}). A light first crop is possible this season if well-established and winter-protected.`;
+      }
+
+      return { badge, badgeStyle, expectation, thinningAdvice };
+    }
+
+    function renderHarvestGuidanceCard(tree) {
+      const h = evaluateHarvestAndThinning(tree);
+      return `
+        <div class="card" style="background:linear-gradient(180deg,#ffffff 0%,#f8fbf8 100%);border-color:#d4e2d5;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <h3 style="margin:0;font-size:0.96rem;color:var(--primary);">🌾 Harvest Outlook &amp; Fruit Thinning</h3>
+            <span class="badge" style="${h.badgeStyle}font-size:0.74rem;padding:4px 9px;">${escapeHtml(h.badge)}</span>
+          </div>
+          <div style="margin-bottom:8px;font-size:0.86rem;line-height:1.45;">
+            <strong style="color:var(--primary);">Harvest Expectation:</strong> ${escapeHtml(h.expectation)}
+          </div>
+          <div style="font-size:0.85rem;line-height:1.45;background:#f4f7f2;padding:9px 11px;border-radius:10px;border:1px solid var(--border);">
+            <strong style="color:var(--text);">✂️ Thinning Suggestion:</strong> ${escapeHtml(h.thinningAdvice)}
+          </div>
+        </div>
+      `;
+    }
+
     // Boot on Home Dashboard
     loadData();
     loadTaskState();
     loadCachedWeather();
+    loadCachedChillHours();
     selectedId = (orchardData.find(t => !t.archived) || orchardData[0])?.id || null;
     renderList();
     renderCard();
     renderMapPins();
     switchView("home");
     fetchConwayWeather();
+    fetchConwayChillHours();
   </script>
 </body>
 </html>
